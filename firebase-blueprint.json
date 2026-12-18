@@ -47,6 +47,7 @@
         "priceColorSingle": { "type": "number" },
         "priceColorDouble": { "type": "number" },
         "priceBinding": { "type": "number" },
+        "nextOrderNumber": { "type": "integer", "description": "Synchronized sequential order counter for atomic customer ordering." },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [

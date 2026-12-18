@@ -142,6 +142,7 @@ class ShopRepository(
                 "priceColorSingle" to 150.0,
                 "priceColorDouble" to 250.0,
                 "priceBinding" to 1000.0,
+                "nextOrderNumber" to 1L,
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null } as Map<String, Any>
 
@@ -261,63 +262,118 @@ class ShopRepository(
             val cleanCustomer = customerName.trim().ifBlank { "طالب جامعي" }.take(80)
             val cleanPhone = customerPhone.trim().ifBlank { "07700000000" }.take(25)
             val cleanFile = fileName.trim().ifBlank { "ملف_محاضرة.pdf" }.take(200)
-            val orderNum = shop.nextOrderNumber.coerceAtLeast(1L)
             val total = shop.computeTotalPrice(pageCount, colorMode, duplexMode, copies, binding)
             val expiresAt = Timestamp(Date(System.currentTimeMillis() + 7L * 24L * 60L * 60L * 1000L))
 
-            val orderPayload = mapOf(
-                "shopId" to shop.id,
-                "ownerId" to uid,
-                "orderNumber" to orderNum,
-                "customerName" to cleanCustomer,
-                "customerPhone" to cleanPhone,
-                "fileName" to cleanFile,
-                "fileUrl" to "local://walkin/$orderId",
-                "fileType" to detectFileType(cleanFile),
-                "fileSizeBytes" to 512000L,
-                "pageCount" to pageCount.coerceIn(1, 5000).toLong(),
-                "colorMode" to colorMode,
-                "duplexMode" to duplexMode,
-                "copies" to copies.coerceIn(1, 500).toLong(),
-                "binding" to binding,
-                "notes" to notes?.trim()?.takeIf { it.isNotBlank() }?.take(400),
-                "totalPrice" to total,
-                "status" to OrderStatus.RECEIVED.wireValue,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp(),
-                "expiresAt" to expiresAt
-            ).filterValues { it != null } as Map<String, Any>
-
-            val statusPayload = mapOf(
-                "shopId" to shop.id,
-                "ownerId" to uid,
-                "orderNumber" to orderNum,
-                "fileName" to cleanFile,
-                "totalPrice" to total,
-                "status" to OrderStatus.RECEIVED.wireValue,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-
             val shopRef = db.collection("shops").document(shop.id)
+            val slugRef = db.collection("shop_slugs").document(shop.slug)
             val orderRef = shopRef.collection("orders").document(orderId)
             val statusRef = shopRef.collection("order_status").document(orderId)
 
-            val batch = db.batch()
-            batch.set(orderRef, orderPayload)
-            batch.set(statusRef, statusPayload)
-            batch.update(
-                shopRef,
-                mapOf(
-                    "nextOrderNumber" to FieldValue.increment(1L),
+            db.runTransaction { tx ->
+                val shopSnap = tx.get(shopRef)
+                val slugSnap = tx.get(slugRef)
+                val shopNext = (shopSnap.get("nextOrderNumber") as? Number)?.toLong() ?: shop.nextOrderNumber
+                val slugNext = (slugSnap.get("nextOrderNumber") as? Number)?.toLong() ?: 1L
+                val orderNum = maxOf(1L, shopNext, slugNext)
+                val nextNum = orderNum + 1L
+
+                val orderPayload = mapOf(
+                    "shopId" to shop.id,
+                    "ownerId" to uid,
+                    "orderNumber" to orderNum,
+                    "customerName" to cleanCustomer,
+                    "customerPhone" to cleanPhone,
+                    "fileName" to cleanFile,
+                    "fileUrl" to "local://walkin/$orderId",
+                    "fileType" to detectFileType(cleanFile),
+                    "fileSizeBytes" to 512000L,
+                    "pageCount" to pageCount.coerceIn(1, 5000).toLong(),
+                    "colorMode" to colorMode,
+                    "duplexMode" to duplexMode,
+                    "copies" to copies.coerceIn(1, 500).toLong(),
+                    "binding" to binding,
+                    "notes" to notes?.trim()?.takeIf { it.isNotBlank() }?.take(400),
+                    "totalPrice" to total,
+                    "status" to OrderStatus.RECEIVED.wireValue,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                    "expiresAt" to expiresAt
+                ).filterValues { it != null } as Map<String, Any>
+
+                val statusPayload = mapOf(
+                    "shopId" to shop.id,
+                    "ownerId" to uid,
+                    "orderNumber" to orderNum,
+                    "fileName" to cleanFile,
+                    "totalPrice" to total,
+                    "status" to OrderStatus.RECEIVED.wireValue,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-            )
-            batch.commit().await()
+
+                val counterUpdate = mapOf(
+                    "nextOrderNumber" to nextNum,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+
+                tx.set(orderRef, orderPayload)
+                tx.set(statusRef, statusPayload)
+                tx.update(shopRef, counterUpdate)
+                if (slugSnap.exists()) {
+                    tx.update(slugRef, counterUpdate)
+                }
+            }.await()
+
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun resetOrdersAndSequence(shop: Shop): Result<Unit> {
+        val path = "shops/${shop.id}/orders"
+        return try {
+            val uid = requireUserId()
+            check(uid == shop.ownerId) { "غير مصرح بتصفير الطلبات" }
+
+            val shopRef = db.collection("shops").document(shop.id)
+            val slugRef = db.collection("shop_slugs").document(shop.slug)
+
+            val ordersSnap = shopRef.collection("orders")
+                .whereEqualTo("ownerId", uid)
+                .get()
+                .await()
+            val statusSnap = shopRef.collection("order_status")
+                .whereEqualTo("ownerId", uid)
+                .get()
+                .await()
+
+            val refsToDelete = ordersSnap.documents.map { it.reference } + statusSnap.documents.map { it.reference }
+            for (chunk in refsToDelete.chunked(400)) {
+                val batch = db.batch()
+                chunk.forEach { ref -> batch.delete(ref) }
+                batch.commit().await()
+            }
+
+            val resetUpdate = mapOf(
+                "nextOrderNumber" to 1L,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            val slugExists = slugRef.get().await().exists()
+            val resetBatch = db.batch()
+            resetBatch.update(shopRef, resetUpdate)
+            if (slugExists) {
+                resetBatch.update(slugRef, resetUpdate)
+            }
+            resetBatch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }

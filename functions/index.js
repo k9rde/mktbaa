@@ -20,30 +20,35 @@ exports.onNewPrintOrder = onDocumentCreated(
     const { shopId, orderId } = event.params;
 
     const shopRef = db().collection("shops").doc(shopId);
-    let assignedNumber = order.orderNumber;
+    let assignedNumber = Number(order.orderNumber) || 1;
     await db().runTransaction(async (tx) => {
       const shopSnap = await tx.get(shopRef);
       if (!shopSnap.exists) return;
-      const nextNum = shopSnap.data().nextOrderNumber || 1;
-      assignedNumber = nextNum;
-      tx.update(shopRef, {
-        nextOrderNumber: admin.firestore.FieldValue.increment(1),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      tx.update(snap.ref, { orderNumber: nextNum });
-      tx.set(
-        shopRef.collection("order_status").doc(orderId),
-        {
-          shopId,
-          ownerId: shopSnap.data().ownerId,
-          orderNumber: nextNum,
-          fileName: order.fileName,
-          totalPrice: order.totalPrice,
-          status: order.status,
+      const shopData = shopSnap.data();
+      const shopNext = Number(shopData.nextOrderNumber) || 1;
+      if (!order.orderNumber || Number(order.orderNumber) < 1) {
+        assignedNumber = shopNext;
+        tx.update(snap.ref, { orderNumber: assignedNumber });
+        tx.set(
+          shopRef.collection("order_status").doc(orderId),
+          {
+            shopId,
+            ownerId: shopData.ownerId,
+            orderNumber: assignedNumber,
+            fileName: order.fileName,
+            totalPrice: order.totalPrice,
+            status: order.status,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      if (shopNext <= assignedNumber) {
+        tx.update(shopRef, {
+          nextOrderNumber: assignedNumber + 1,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+        });
+      }
     });
 
     // Notify shopkeeper topic if subscribed via FCM

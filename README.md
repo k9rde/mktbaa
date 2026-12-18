@@ -66,12 +66,12 @@
 <div align="center">
   <h3 style="color:#38BDF8;">للتواصل مع المطور</h3>
   <p>
-    <a href="https://wa.me/9647746088000">
-      <img src="https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp" height="44" />
+    <a href="https://wa.me/9647746088000" title="WhatsApp">
+      <img src="docs/assets/whatsapp-icon.svg" alt="WhatsApp" width="60" height="60" />
     </a>
-    &nbsp;&nbsp;
-    <a href="https://instagram.com/0nusn">
-      <img src="https://img.shields.io/badge/Instagram-E1306C?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" height="44" />
+    &nbsp;&nbsp;&nbsp;
+    <a href="https://instagram.com/0nusn" title="Instagram">
+      <img src="docs/assets/instagram-icon.svg" alt="Instagram" width="60" height="60" />
     </a>
   </p>
 </div>

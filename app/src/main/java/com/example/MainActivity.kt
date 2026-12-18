@@ -317,6 +317,9 @@ private fun ShopkeeperShell(
                                                 viewModel.createWalkInOrder(
                                                     shop, name, phone, file, pages, color, duplex, copies, binding, notes
                                                 )
+                                            },
+                                            onResetOrders = {
+                                                viewModel.resetOrdersAndSequence(shop)
                                             }
                                         )
 

@@ -203,3 +203,94 @@ test("Shop owner updates order status through lifecycle and terminal picked_up l
     })
   );
 });
+
+test("Customer can atomically increment sequential order number on shop_slugs and owner can reset orders & sequence", async () => {
+  const dbA = testEnv.authenticatedContext(OWNER_A).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(dbA.collection("shops").doc(SHOP_A).set(validShopPayload(OWNER_A, SLUG_A)));
+  await assertSucceeds(
+    dbA.collection("shop_slugs").doc(SLUG_A).set({
+      shopId: SHOP_A,
+      ownerId: OWNER_A,
+      slug: SLUG_A,
+      name: "مكتبة النور الجامعية",
+      location: "كلية الهندسة - الطابق الأرضي",
+      workingHours: "08:00 ص - 06:00 م",
+      acceptingOrders: true,
+      priceBwSingle: 50,
+      priceBwDouble: 75,
+      priceColorSingle: 150,
+      priceColorDouble: 250,
+      priceBinding: 1000,
+      nextOrderNumber: 1,
+      updatedAt: now,
+    })
+  );
+
+  // Customer increments 1 -> 2
+  await assertSucceeds(
+    unauthDb.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 2,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Customer cannot jump or reset sequence
+  await assertFails(
+    unauthDb.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 5,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    unauthDb.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 1,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  // Customer cannot alter pricing alongside sequence update
+  await assertFails(
+    unauthDb.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 3,
+      priceBwSingle: 0,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Owner resets orders & sequence back to 1
+  await assertSucceeds(
+    dbA.collection("shops").doc(SHOP_A).collection("orders").doc("ord_seq_1").set(
+      validOrderPayload(SHOP_A, OWNER_A, { orderNumber: 1 })
+    )
+  );
+  await assertSucceeds(dbA.collection("shops").doc(SHOP_A).collection("orders").doc("ord_seq_1").delete());
+  await assertSucceeds(
+    dbA.collection("shops").doc(SHOP_A).update({
+      nextOrderNumber: 1,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertSucceeds(
+    dbA.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 1,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Closed shop blocks customer increment
+  await assertSucceeds(
+    dbA.collection("shop_slugs").doc(SLUG_A).update({
+      acceptingOrders: false,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    unauthDb.collection("shop_slugs").doc(SLUG_A).update({
+      nextOrderNumber: 2,
+      updatedAt: new Date(Date.now() - 50),
+    })
+  );
+});
+

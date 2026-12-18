@@ -334,9 +334,12 @@
 
     <!-- Step 4: Live Order Tracker -->
     <div id="trackerSection" class="glass-card" style="display: none; text-align: center;">
-      <div class="step-badge">تتبع الطلب المباشر</div>
-      <div style="margin: 8px 0; font-weight: 700; color: var(--slate);">رقم طلبك</div>
-      <div id="trackedOrderNum" class="order-num-badge">#--</div>
+      <div class="step-badge">تم إرسال طلبك بنجاح ✓</div>
+      <div style="margin: 8px 0 6px; font-size: 14px; font-weight: 800; color: var(--slate);">رقم طلبك بالتسلسل</div>
+      <div id="trackedOrderNum" class="order-num-badge ltr">#--</div>
+      <div style="margin: 12px auto 4px; padding: 10px 14px; border-radius: 16px; background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.35); color: var(--teal); font-size: 13px; font-weight: 700;">
+        احتفظ بهذا الرقم وقدّمه لصاحب المكتبة عند الاستلام
+      </div>
       <div id="trackedFileInfo" style="margin-top: 10px; font-size: 13px; color: var(--slate); font-weight: 700;"></div>
 
       <div class="tracker-steps" id="trackerSteps">
@@ -354,7 +357,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, runTransaction, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 
     const DB_ID = "ai-studio-android-6ee1e7e2-4410-44ea-aed7-218242cfde49";
@@ -499,11 +502,12 @@
       btn.textContent = "جاري رفع الملف وإرسال الطلب...";
 
       const orderId = "ord_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-      const orderNumber = Math.floor(10 + Math.random() * 89);
       const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value || "1", 10));
       const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
       const totalPrice = window.recalcPrice();
       const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const pageRangeVal = document.getElementById("pageRangeInput").value.trim().slice(0, 60);
+      const notesVal = document.getElementById("notesInput").value.trim().slice(0, 400);
 
       let uploadedUrl = `https://storage.googleapis.com/${firebaseConfig.storageBucket}/orders/${window.shopData.shopId}/${orderId}/${encodeURIComponent(window.orderCfg.file.name)}`;
       try {
@@ -515,38 +519,65 @@
       }
 
       try {
-        await setDoc(doc(db, "shops", window.shopData.shopId, "orders", orderId), {
-          shopId: window.shopData.shopId,
-          ownerId: window.shopData.ownerId,
-          orderNumber,
-          customerName: name,
-          customerPhone: phone,
-          fileName: window.orderCfg.file.name,
-          fileUrl: uploadedUrl,
-          fileType: window.orderCfg.fileType,
-          fileSizeBytes: Math.max(1, window.orderCfg.file.size),
-          pageCount: pages,
-          colorMode: window.orderCfg.colorMode,
-          duplexMode: window.orderCfg.duplexMode,
-          copies,
-          binding: window.orderCfg.binding,
-          pageRange: document.getElementById("pageRangeInput").value.trim() || undefined,
-          notes: document.getElementById("notesInput").value.trim() || undefined,
-          totalPrice,
-          status: "received",
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          expiresAt
-        });
+        const slugRef = doc(db, "shop_slugs", shopSlug);
+        const orderRef = doc(db, "shops", window.shopData.shopId, "orders", orderId);
+        const statusRef = doc(db, "shops", window.shopData.shopId, "order_status", orderId);
 
-        await setDoc(doc(db, "shops", window.shopData.shopId, "order_status", orderId), {
-          shopId: window.shopData.shopId,
-          ownerId: window.shopData.ownerId,
-          orderNumber,
-          fileName: window.orderCfg.file.name,
-          totalPrice,
-          status: "received",
-          updatedAt: serverTimestamp()
+        const orderNumber = await runTransaction(db, async (tx) => {
+          const slugSnap = await tx.get(slugRef);
+          if (!slugSnap.exists()) {
+            throw new Error("SHOP_NOT_FOUND");
+          }
+          const slugData = slugSnap.data();
+          if (slugData.acceptingOrders === false) {
+            throw new Error("SHOP_CLOSED");
+          }
+          const currentNum = (typeof slugData.nextOrderNumber === "number" && slugData.nextOrderNumber >= 1)
+            ? Math.floor(slugData.nextOrderNumber)
+            : 1;
+          const nextNum = currentNum + 1;
+
+          tx.update(slugRef, {
+            nextOrderNumber: nextNum,
+            updatedAt: serverTimestamp()
+          });
+
+          const orderPayload = {
+            shopId: window.shopData.shopId,
+            ownerId: window.shopData.ownerId,
+            orderNumber: currentNum,
+            customerName: name.slice(0, 80),
+            customerPhone: phone.slice(0, 25),
+            fileName: window.orderCfg.file.name.slice(0, 200),
+            fileUrl: uploadedUrl.slice(0, 1000),
+            fileType: window.orderCfg.fileType,
+            fileSizeBytes: Math.max(1, window.orderCfg.file.size),
+            pageCount: pages,
+            colorMode: window.orderCfg.colorMode,
+            duplexMode: window.orderCfg.duplexMode,
+            copies,
+            binding: window.orderCfg.binding,
+            totalPrice,
+            status: "received",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            expiresAt
+          };
+          if (pageRangeVal) orderPayload.pageRange = pageRangeVal;
+          if (notesVal) orderPayload.notes = notesVal;
+
+          tx.set(orderRef, orderPayload);
+          tx.set(statusRef, {
+            shopId: window.shopData.shopId,
+            ownerId: window.shopData.ownerId,
+            orderNumber: currentNum,
+            fileName: window.orderCfg.file.name.slice(0, 200),
+            totalPrice,
+            status: "received",
+            updatedAt: serverTimestamp()
+          });
+
+          return currentNum;
         });
 
         localStorage.setItem("mktbaa_active_order", JSON.stringify({
@@ -559,7 +590,13 @@
         startTracking(window.shopData.shopId, orderId, orderNumber, window.orderCfg.file.name, totalPrice);
       } catch (err) {
         console.error(err);
-        alert("تعذر إرسال الطلب، يرجى التأكد من الاتصال والمحاولة مجدداً.");
+        if (err && err.message === "SHOP_CLOSED") {
+          alert("عذراً، المكتبة متوقفة عن استقبال الطلبات حالياً.");
+        } else if (err && err.message === "SHOP_NOT_FOUND") {
+          alert("تعذر العثور على رابط المكتبة، يرجى إعادة مسح الباركود.");
+        } else {
+          alert("تعذر إرسال الطلب، يرجى التأكد من الاتصال والمحاولة مجدداً.");
+        }
         btn.disabled = false;
         btn.textContent = "إرسال الطلب للطباعة";
       }
@@ -574,7 +611,10 @@
       const orderOrder = ["received", "printing", "ready", "picked_up"];
       onSnapshot(doc(db, "shops", shopId, "order_status", orderId), (snap) => {
         if (!snap.exists()) return;
-        const st = snap.data().status || "received";
+        const data = snap.data();
+        const latestNum = data.orderNumber || orderNumber;
+        document.getElementById("trackedOrderNum").textContent = `#${latestNum}`;
+        const st = data.status || "received";
         const idx = orderOrder.indexOf(st);
         document.querySelectorAll("#trackerSteps .t-step").forEach((el, i) => {
           el.classList.remove("done", "current");
@@ -582,7 +622,7 @@
           else if (i === idx) el.classList.add("current");
         });
         if (st === "ready" && "Notification" in window && Notification.permission === "granted") {
-          new Notification("طلبك جاهز للاستلام!", { body: `طلب #${orderNumber} جاهز الآن في ${window.shopData.name}` });
+          new Notification("طلبك جاهز للاستلام!", { body: `طلب #${latestNum} جاهز الآن في ${window.shopData.name}` });
         }
       });
     }

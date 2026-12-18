@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +31,17 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -51,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +74,7 @@ import com.example.ui.components.GlassEmptyStateCard
 import com.example.ui.components.GlassPillChip
 import com.example.ui.components.GlassShimmerCard
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.SoundHapticEngine
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DialogSurfaceDark
@@ -79,7 +88,6 @@ import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
-import androidx.compose.material.icons.rounded.Payments
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -101,11 +109,14 @@ fun OrdersScreen(
         copies: Int,
         binding: Boolean,
         notes: String?
-    ) -> Unit
+    ) -> Unit,
+    onResetOrders: () -> Unit
 ) {
     var selectedFilter by remember { mutableStateOf<OrderStatus?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+    val view = LocalView.current
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Top Shop Banner
@@ -139,19 +150,51 @@ fun OrdersScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (shop.acceptingOrders) "يستقبل الطلبات الآن" else "متوقف مؤقتاً",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (shop.acceptingOrders) TealAccent else DangerCoral
+                            text = if (shop.acceptingOrders) "يستقبل • التالي #${shop.nextOrderNumber}" else "متوقف مؤقتاً",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TabularNumFeature),
+                            color = if (shop.acceptingOrders) TealAccent else DangerCoral,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                GlassPillChip(
-                    text = "+ طلب جديد",
-                    selected = true,
-                    onClick = { showAddDialog = true },
-                    accentColor = TealAccent,
-                    testTag = "add_walkin_order_button"
-                )
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = {
+                            SoundHapticEngine.triggerClick(view)
+                            showResetDialog = true
+                        },
+                        shape = CircleShape,
+                        color = DangerCoral.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, DangerCoral.copy(alpha = 0.48f)),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("reset_orders_button")
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.RestartAlt,
+                                contentDescription = "تصفير الطلبات وإعادة التسلسل",
+                                tint = DangerCoral,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    GlassPillChip(
+                        text = "+ طلب",
+                        selected = true,
+                        onClick = { showAddDialog = true },
+                        accentColor = TealAccent,
+                        testTag = "add_walkin_order_button"
+                    )
+                }
             }
 
             AnimatedVisibility(visible = !isOnline) {
@@ -270,6 +313,54 @@ fun OrdersScreen(
             onConfirm = { name, phone, file, pages, color, duplex, copies, binding, notes ->
                 showAddDialog = false
                 onAddWalkInOrder(name, phone, file, pages, color, duplex, copies, binding, notes)
+            }
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            containerColor = DialogSurfaceDark,
+            title = {
+                Text(
+                    text = "تصفير الطلبات والتسلسل؟",
+                    color = TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "سيتم حذف جميع الطلبات الحالية وإرجاع تسلسل الطلبات إلى #1. يمكنك استخدام هذا الإجراء في أي وقت لبدء يوم أو دفعة جديدة.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        SoundHapticEngine.triggerPop(view)
+                        showResetDialog = false
+                        onResetOrders()
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DangerCoral,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("confirm_reset_orders_button")
+                ) {
+                    Text("نعم، تصفير الكل", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetDialog = false },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("cancel_reset_orders_button")
+                ) {
+                    Text("إلغاء", color = TextSecondary)
+                }
             }
         )
     }

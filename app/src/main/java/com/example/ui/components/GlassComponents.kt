@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,8 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -62,15 +61,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.CyanGlow
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DeepCanvasBottom
@@ -590,26 +592,28 @@ fun ContactDeveloperCard(
                         SoundHapticEngine.triggerPop(view)
                         onOpenWhatsApp()
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = WhatsAppGreen.copy(alpha = 0.14f),
                     border = BorderStroke(1.25.dp, WhatsAppGreen.copy(alpha = 0.65f)),
-                    shadowElevation = 6.dp,
+                    shadowElevation = 8.dp,
                     modifier = Modifier
-                        .size(66.dp)
+                        .size(width = 76.dp, height = 78.dp)
                         .testTag("contact_whatsapp_button")
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Chat,
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_whatsapp_store),
                             contentDescription = "تواصل عبر واتساب",
-                            tint = WhatsAppGreen,
-                            modifier = Modifier.size(26.dp)
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(11.dp))
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = "WhatsApp",
                             style = MaterialTheme.typography.labelSmall,
@@ -624,29 +628,31 @@ fun ContactDeveloperCard(
                         SoundHapticEngine.triggerPop(view)
                         onOpenInstagram()
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = InstagramPink.copy(alpha = 0.14f),
                     border = BorderStroke(
                         1.25.dp,
                         Brush.linearGradient(listOf(InstagramPink, InstagramViolet))
                     ),
-                    shadowElevation = 6.dp,
+                    shadowElevation = 8.dp,
                     modifier = Modifier
-                        .size(66.dp)
+                        .size(width = 76.dp, height = 78.dp)
                         .testTag("contact_instagram_button")
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CameraAlt,
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_instagram_store),
                             contentDescription = "تواصل عبر انستغرام",
-                            tint = InstagramPink,
-                            modifier = Modifier.size(26.dp)
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(11.dp))
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Instagram",
                             style = MaterialTheme.typography.labelSmall,

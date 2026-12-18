@@ -284,6 +284,28 @@ class MktbaaViewModel(
         }
     }
 
+    fun resetOrdersAndSequence(shop: Shop) {
+        viewModelScope.launch {
+            if (!isGuestMode && shopRepository != null) {
+                shopRepository.resetOrdersAndSequence(shop)
+                    .onSuccess {
+                        previousOrderCount = 0
+                        SoundHapticEngine.triggerSuccess(context = appContext)
+                        _statusMessage.value = "تم تصفير الطلبات وإعادة التسلسل إلى #1"
+                    }
+                    .onFailure {
+                        _statusMessage.value = it.localizedMessage ?: "تعذر تصفير الطلبات"
+                    }
+            } else {
+                previousOrderCount = 0
+                settingsStore.saveLocalOrders(emptyList())
+                settingsStore.saveLocalShop(shop.copy(nextOrderNumber = 1L))
+                SoundHapticEngine.triggerSuccess(context = appContext)
+                _statusMessage.value = "تم تصفير الطلبات وإعادة التسلسل إلى #1"
+            }
+        }
+    }
+
     fun updatePricingAndShopSettings(
         shop: Shop,
         workingHours: String,

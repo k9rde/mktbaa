@@ -68,6 +68,7 @@ service cloud.firestore {
              isValidPrice(data.priceColorSingle) &&
              isValidPrice(data.priceColorDouble) &&
              isValidPrice(data.priceBinding) &&
+             (!('nextOrderNumber' in data) || (data.nextOrderNumber is int && data.nextOrderNumber >= 1 && data.nextOrderNumber <= 10000000)) &&
              data.updatedAt is timestamp;
     }
 
@@ -242,26 +243,39 @@ service cloud.firestore {
                          'shopId', 'ownerId', 'slug', 'name', 'location', 'logoUrl',
                          'workingHours', 'acceptingOrders',
                          'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
-                         'updatedAt'
+                         'nextOrderNumber', 'updatedAt'
                        ]) &&
                        isValidShopSlug(incoming()) &&
                        incoming().updatedAt <= request.time &&
                        exists(/databases/$(database)/documents/shops/$(incoming().shopId)) &&
                        get(/databases/$(database)/documents/shops/$(incoming().shopId)).data.ownerId == request.auth.uid;
 
-      allow update: if isSignedIn() &&
-                       isValidSlug(slug) &&
+      allow update: if isValidSlug(slug) &&
                        isValidShopSlug(incoming()) &&
-                       existing().ownerId == request.auth.uid &&
                        incoming().ownerId == existing().ownerId &&
                        incoming().shopId == existing().shopId &&
                        incoming().slug == existing().slug &&
                        incoming().updatedAt <= request.time &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'name', 'location', 'logoUrl', 'workingHours', 'acceptingOrders',
-                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
-                         'updatedAt'
-                       ]);
+                       (
+                         (
+                           isSignedIn() &&
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'location', 'logoUrl', 'workingHours', 'acceptingOrders',
+                             'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                             'nextOrderNumber', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().acceptingOrders == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['nextOrderNumber', 'updatedAt']) &&
+                           incoming().nextOrderNumber is int &&
+                           (
+                             ('nextOrderNumber' in existing() && existing().nextOrderNumber is int && incoming().nextOrderNumber == existing().nextOrderNumber + 1) ||
+                             (!('nextOrderNumber' in existing()) && incoming().nextOrderNumber == 2)
+                           )
+                         )
+                       );
 
       allow delete: if isSignedIn() && isValidSlug(slug) && existing().ownerId == request.auth.uid;
     }
