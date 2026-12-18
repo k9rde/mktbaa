@@ -110,7 +110,7 @@ object AuthManager {
         onAuthCancelled: () -> Unit = {}
     ) {
         if (!hasConfiguredFirebase(context)) {
-            onAuthError("ملف إعداد Firebase غير مكتمل في هذه النسخة")
+            onAuthError("ملف Firebase (GOOGLE_SERVICES_JSON) غير مضاف في نسخة GitHub الحالية — أضف السر في GitHub أو استخدم «الدخول كضيف» مؤقتاً")
             return
         }
         val activity = context.findActivity() ?: run {

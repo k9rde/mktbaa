@@ -60,6 +60,10 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 -d > app/google-services.json
+            python3 -m json.tool app/google-services.json > /dev/null
+            echo "Restored app/google-services.json from GitHub Secret."
+          elif [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing! Add GOOGLE_SERVICES_JSON secret in GitHub to enable Google Sign-In and Cloud Firestore."
           fi
 
       - name: Set up JDK 17
