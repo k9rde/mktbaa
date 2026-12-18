@@ -59,7 +59,7 @@ jobs:
       - name: Restore google-services.json if provided in secrets
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 -d > app/google-services.json
           fi
 
       - name: Set up JDK 17
@@ -103,6 +103,12 @@ jobs:
           if [ "$SIGN_MODE" = "repo_debug" ]; then
             export STORE_PASSWORD="android"
             export KEY_PASSWORD="android"
+          fi
+          if [ ! -f ./gradlew ] || [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+            /tmp/gradle-dist/gradle-9.3.1/bin/gradle wrapper --gradle-version 9.3.1 --no-daemon
+            rm -rf /tmp/gradle.zip /tmp/gradle-dist
           fi
           chmod +x ./gradlew
           ./gradlew assembleRelease bundleRelease --no-build-cache --stacktrace
@@ -161,14 +167,6 @@ jobs:
             git push
           fi
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-
-      - name: Deploy GitHub Pages
-        uses: actions/deploy-pages@v4
-
       - name: Publish GitHub Release with BOTH APK and Signed AAB
         uses: softprops/action-gh-release@v2
         with:
@@ -179,3 +177,11 @@ jobs:
           files: |
             docs/mktbaa.apk
             Mktbaa-release.aab
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy GitHub Pages
+        uses: actions/deploy-pages@v4
