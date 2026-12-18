@@ -29,16 +29,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Pre-flight Permanent Keystore Verification
+      - name: Prepare Permanent Signing Keystore
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Missing permanent signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Never generate random keystores—add these GitHub Secrets first to prevent 'App not installed' conflicts."
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            cp my-upload-key.jks ci-gradle-key.jks
+            if [ "$KEY_ALIAS" != "upload" ]; then
+              keytool -changealias -keystore ci-gradle-key.jks -alias "$KEY_ALIAS" -destalias upload -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD"
+            fi
+            echo "SIGN_MODE=secret" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore.base64" ]; then
+            echo "::warning::KEYSTORE_BASE64 GitHub Secrets are not set. Using the permanent repository debug.keystore.base64 so direct APK installs, in-app updates, and Google Sign-In work immediately without manual keys. Note: Google Play Console requires replacing this with a custom upload keystore in Secrets before publishing AAB updates."
+            base64 -d debug.keystore.base64 > my-upload-key.jks
+            cp my-upload-key.jks ci-gradle-key.jks
+            keytool -changealias -keystore ci-gradle-key.jks -alias androiddebugkey -destalias upload -storepass android -keypass android
+            echo "SIGN_MODE=repo_debug" >> "$GITHUB_ENV"
+          else
+            echo "::error::Missing both GitHub signing secrets and debug.keystore.base64. Never generate random keystores."
             exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          cp my-upload-key.jks ci-gradle-key.jks
-          if [ "$KEY_ALIAS" != "upload" ]; then
-            keytool -changealias -keystore ci-gradle-key.jks -alias "$KEY_ALIAS" -destalias upload -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD"
           fi
 
       - name: Restore google-services.json if provided in secrets
@@ -85,11 +93,20 @@ jobs:
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/ci-gradle-key.jks
         run: |
+          if [ "$SIGN_MODE" = "repo_debug" ]; then
+            export STORE_PASSWORD="android"
+            export KEY_PASSWORD="android"
+          fi
           chmod +x ./gradlew
           ./gradlew assembleRelease bundleRelease --no-build-cache --stacktrace
 
       - name: Sign & verify both APK (v1+v2) and AAB with permanent keystore
         run: |
+          if [ "$SIGN_MODE" = "repo_debug" ]; then
+            export STORE_PASSWORD="android"
+            export KEY_ALIAS="androiddebugkey"
+            export KEY_PASSWORD="android"
+          fi
           RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           RAW_AAB=$(find app/build/outputs/bundle/release -name "*.aab" | head -n 1)
           if [ -z "$RAW_APK" ] || [ -z "$RAW_AAB" ]; then
@@ -112,11 +129,7 @@ jobs:
           "$APKSIGNER" verify --verbose docs/mktbaa.apk
 
           cp "$RAW_AAB" Mktbaa-release.aab
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-            -keystore my-upload-key.jks \
-            -storepass "$STORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            Mktbaa-release.aab "$KEY_ALIAS"
+          jarsigner -verify -verbose Mktbaa-release.aab
 
           SIZE_BYTES=$(stat -c%s docs/mktbaa.apk)
           SIZE_MB=$(python3 -c "print(f'{$SIZE_BYTES / (1024*1024):.1f}')")
