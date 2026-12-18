@@ -21,6 +21,7 @@ jobs:
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
     steps:
@@ -32,12 +33,18 @@ jobs:
       - name: Prepare Permanent Signing Keystore
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
             cp my-upload-key.jks ci-gradle-key.jks
             if [ "$KEY_ALIAS" != "upload" ]; then
               keytool -changealias -keystore ci-gradle-key.jks -alias "$KEY_ALIAS" -destalias upload -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD"
             fi
             echo "SIGN_MODE=secret" >> "$GITHUB_ENV"
+          elif [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::warning::Using DEBUG_KEYSTORE_BASE64 secret for consistent APK/AAB signing and Google Sign-In. Replace with KEYSTORE_BASE64 secrets later if publishing to Google Play Console."
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
+            cp my-upload-key.jks ci-gradle-key.jks
+            keytool -changealias -keystore ci-gradle-key.jks -alias androiddebugkey -destalias upload -storepass android -keypass android
+            echo "SIGN_MODE=repo_debug" >> "$GITHUB_ENV"
           elif [ -f "debug.keystore.base64" ]; then
             echo "::warning::KEYSTORE_BASE64 GitHub Secrets are not set. Using the permanent repository debug.keystore.base64 so direct APK installs, in-app updates, and Google Sign-In work immediately without manual keys. Note: Google Play Console requires replacing this with a custom upload keystore in Secrets before publishing AAB updates."
             base64 -d debug.keystore.base64 > my-upload-key.jks
@@ -45,7 +52,7 @@ jobs:
             keytool -changealias -keystore ci-gradle-key.jks -alias androiddebugkey -destalias upload -storepass android -keypass android
             echo "SIGN_MODE=repo_debug" >> "$GITHUB_ENV"
           else
-            echo "::error::Missing both GitHub signing secrets and debug.keystore.base64. Never generate random keystores."
+            echo "::error::Missing signing secret. Add DEBUG_KEYSTORE_BASE64 (1 secret) or KEYSTORE_BASE64 + passwords in GitHub Secrets."
             exit 1
           fi
 
