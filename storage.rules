@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /orders/{shopId}/{orderId}/{fileName} {
+      allow create: if request.resource != null &&
+                       request.resource.size <= 50 * 1024 * 1024 &&
+                       (
+                         request.resource.contentType.matches('application/pdf') ||
+                         request.resource.contentType.matches('application/msword') ||
+                         request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document') ||
+                         request.resource.contentType.matches('image/.*')
+                       );
+      allow read, delete: if request.auth != null &&
+                             firestore.get(/databases/(default)/documents/shops/$(shopId)).data.ownerId == request.auth.uid;
+    }
+
+    match /shops/{shopId}/logo/{fileName} {
+      allow read: if true;
+      allow write: if request.auth != null &&
+                      firestore.get(/databases/(default)/documents/shops/$(shopId)).data.ownerId == request.auth.uid &&
+                      request.resource.size <= 5 * 1024 * 1024 &&
+                      request.resource.contentType.matches('image/.*');
+    }
+  }
+}

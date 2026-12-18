@@ -1,0 +1,8 @@
+{
+  "name": "مكتبتي",
+  "description": "نظام مكتبتي المتكامل لمكتبات الجامعات والمطابع: تطبيق صاحب المكتبة لإدارة طلبات الطباعة والباركود والطابعات مع صفحة ويب فورية للزبائن",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "University print shop profile, pricing configuration, and storefront settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the shop owner." },
+        "slug": { "type": "string", "description": "Unique URL-safe slug for QR link." },
+        "name": { "type": "string", "description": "Shop display name." },
+        "phone": { "type": "string", "description": "Shop contact phone number." },
+        "location": { "type": "string", "description": "University campus / building location." },
+        "logoUrl": { "type": "string", "description": "Optional shop logo URL." },
+        "workingHours": { "type": "string", "description": "Daily working hours text." },
+        "acceptingOrders": { "type": "boolean", "description": "Whether the shop currently accepts new print orders." },
+        "priceBwSingle": { "type": "number", "description": "Price per page for B&W single-sided." },
+        "priceBwDouble": { "type": "number", "description": "Price per page for B&W double-sided." },
+        "priceColorSingle": { "type": "number", "description": "Price per page for Color single-sided." },
+        "priceColorDouble": { "type": "number", "description": "Price per page for Color double-sided." },
+        "priceBinding": { "type": "number", "description": "Price per binding." },
+        "nextOrderNumber": { "type": "integer", "description": "Monotonic order counter for the shop." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "ownerId", "slug", "name", "phone", "location",
+        "workingHours", "acceptingOrders",
+        "priceBwSingle", "priceBwDouble", "priceColorSingle", "priceColorDouble", "priceBinding",
+        "nextOrderNumber", "createdAt", "updatedAt"
+      ]
+    },
+    "ShopSlug": {
+      "title": "ShopSlug",
+      "description": "Public storefront lookup record keyed by slug (no private owner PII).",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "workingHours": { "type": "string" },
+        "acceptingOrders": { "type": "boolean" },
+        "priceBwSingle": { "type": "number" },
+        "priceBwDouble": { "type": "number" },
+        "priceColorSingle": { "type": "number" },
+        "priceColorDouble": { "type": "number" },
+        "priceBinding": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopId", "ownerId", "slug", "name", "location",
+        "workingHours", "acceptingOrders",
+        "priceBwSingle", "priceBwDouble", "priceColorSingle", "priceColorDouble", "priceBinding",
+        "updatedAt"
+      ]
+    },
+    "PrintOrder": {
+      "title": "PrintOrder",
+      "description": "Student print order under a shop.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "orderNumber": { "type": "integer" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "image"] },
+        "fileSizeBytes": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "colorMode": { "type": "string", "enum": ["bw", "color"] },
+        "duplexMode": { "type": "string", "enum": ["single", "double"] },
+        "copies": { "type": "integer" },
+        "binding": { "type": "boolean" },
+        "pageRange": { "type": "string" },
+        "notes": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "printing", "ready", "picked_up"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopId", "ownerId", "orderNumber", "customerName", "customerPhone",
+        "fileName", "fileUrl", "fileType", "fileSizeBytes", "pageCount",
+        "colorMode", "duplexMode", "copies", "binding", "totalPrice",
+        "status", "createdAt", "updatedAt", "expiresAt"
+      ]
+    },
+    "OrderStatusPublic": {
+      "title": "OrderStatusPublic",
+      "description": "Non-PII public tracking status document for customer web view.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "orderNumber": { "type": "integer" },
+        "fileName": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "printing", "ready", "picked_up"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopId", "ownerId", "orderNumber", "fileName", "totalPrice", "status", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Shop profile, pricing rules, and order counter owned by ownerId."
+    },
+    "/shop_slugs/{slug}": {
+      "schema": { "$ref": "#/entities/ShopSlug" },
+      "description": "Public shop storefront metadata indexed by slug."
+    },
+    "/shops/{shopId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PrintOrder" },
+      "description": "Private print orders containing customer PII and document references."
+    },
+    "/shops/{shopId}/order_status/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderStatusPublic" },
+      "description": "Non-PII order status mirror for live customer tracking."
+    }
+  }
+}

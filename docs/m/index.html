@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <title>مكتبتي — أرسل ملفك للطباعة</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue-bg-top: #1E40AF;
+      --blue-bg-mid: #2563EB;
+      --blue-bg-bot: #1D4ED8;
+      --card-bg: #FFFFFF;
+      --pink-cta: #EC4899;
+      --pink-cta-hover: #DB2777;
+      --text-dark: #0F172A;
+      --text-muted: #64748B;
+      --border-soft: #E2E8F0;
+      --success: #10B981;
+      --warn: #F59E0B;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--blue-bg-top) 0%, var(--blue-bg-mid) 50%, var(--blue-bg-bot) 100%);
+      color: var(--text-dark);
+      padding: 16px 14px 40px;
+      display: flex;
+      justify-content: center;
+    }
+    .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+    .shop-header {
+      text-align: center;
+      color: #FFFFFF;
+      padding: 12px 10px 4px;
+    }
+    .shop-logo {
+      width: 68px; height: 68px; border-radius: 20px; background: #fff;
+      padding: 6px; object-fit: cover; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      margin-bottom: 8px;
+    }
+    .shop-name { font-size: 22px; font-weight: 800; margin: 0; }
+    .shop-meta { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+    }
+    .step-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #EFF6FF; color: #1D4ED8;
+      padding: 4px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; margin-bottom: 10px;
+    }
+    h2 { font-size: 17px; font-weight: 800; margin: 0 0 12px; color: var(--text-dark); }
+    .upload-box {
+      border: 2px dashed #93C5FD;
+      background: #F8FAFC;
+      border-radius: 18px;
+      padding: 22px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .upload-box:active { transform: scale(0.99); }
+    .upload-box input { display: none; }
+    .file-pill {
+      margin-top: 10px; padding: 10px 12px; border-radius: 14px;
+      background: #EFF6FF; color: #1E3A8A; font-size: 13px; font-weight: 700;
+      display: none; justify-content: space-between; align-items: center;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .option-btn {
+      border: 2px solid var(--border-soft);
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-dark);
+      cursor: pointer;
+      text-align: center;
+      min-height: 48px;
+    }
+    .option-btn.active {
+      border-color: var(--pink-cta);
+      background: #FDF2F8;
+      color: #9D174D;
+    }
+    label.field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    input[type="text"], input[type="tel"], input[type="number"], textarea {
+      width: 100%; border: 1.5px solid var(--border-soft); border-radius: 14px;
+      padding: 11px 12px; font-size: 14px; outline: none; margin-bottom: 10px;
+      background: #F8FAFC;
+    }
+    input:focus, textarea:focus { border-color: var(--pink-cta); background: #FFFFFF; }
+    .price-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #FDF2F8; border: 1.5px solid #FBCFE8; border-radius: 16px;
+      padding: 12px 14px; margin-top: 6px;
+    }
+    .price-value { font-size: 20px; font-weight: 800; color: #BE185D; font-variant-numeric: tabular-nums; }
+    .pink-btn {
+      width: 100%; border: none; border-radius: 18px;
+      background: linear-gradient(135deg, #EC4899 0%, #F43F5E 100%);
+      color: #FFFFFF; font-size: 16px; font-weight: 800;
+      padding: 14px; min-height: 52px; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(236, 72, 153, 0.36);
+    }
+    .pink-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .tracker-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .t-step {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 14px; background: #F1F5F9;
+      font-weight: 700; font-size: 14px; color: var(--text-muted);
+    }
+    .t-step.done { background: #ECFDF5; color: #065F46; }
+    .t-step.current { background: #FDF2F8; color: #9D174D; border: 1.5px solid var(--pink-cta); }
+    .order-num-badge {
+      display: inline-block; background: #EC4899; color: #fff;
+      font-size: 26px; font-weight: 800; padding: 6px 20px; border-radius: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .closed-banner {
+      background: #FEF2F2; color: #B91C1C; border: 1.5px solid #FECACA;
+      border-radius: 16px; padding: 12px; text-align: center; font-weight: 700; display: none;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="shop-header">
+      <img id="shopLogo" src="../assets/icon.png" alt="شعار المكتبة" class="shop-logo" />
+      <h1 id="shopName" class="shop-name">مكتبتي للطباعة</h1>
+      <div id="shopMeta" class="shop-meta">جاري تحميل بيانات المكتبة...</div>
+    </div>
+
+    <div id="closedBanner" class="closed-banner">
+      عذراً، المكتبة متوقفة عن استقبال الطلبات مؤقتاً. يرجى المحاولة لاحقاً.
+    </div>
+
+    <div id="orderFormSection">
+      <!-- Step 1: Upload -->
+      <div class="card">
+        <div class="step-badge">الخطوة ١</div>
+        <h2>ارفع ملفك (PDF، Word، صور — حد أقصى 50MB)</h2>
+        <label class="upload-box" id="uploadLabel">
+          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,image/*" />
+          <div style="font-size: 28px; margin-bottom: 4px;">📄</div>
+          <div style="font-weight: 800; color: #1E40AF;">اضغط لاختيار الملف من جهازك</div>
+          <div style="font-size: 12px; color: #64748B; margin-top: 4px;">PDF • DOCX • PNG / JPG</div>
+        </label>
+        <div id="filePill" class="file-pill">
+          <span id="fileNameLabel">ملف.pdf</span>
+          <span id="filePagesLabel" class="ltr">1 صفحة</span>
+        </div>
+      </div>
+
+      <!-- Step 2: Options -->
+      <div class="card" style="margin-top: 14px;">
+        <div class="step-badge">الخطوة ٢</div>
+        <h2>اختار طباعتك</h2>
+        <div class="grid-2">
+          <button type="button" class="option-btn active" id="btnBw" onclick="setColor('bw')">أبيض وأسود</button>
+          <button type="button" class="option-btn" id="btnColor" onclick="setColor('color')">ملون</button>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="option-btn active" id="btnSingle" onclick="setDuplex('single')">وجه واحد</button>
+          <button type="button" class="option-btn" id="btnDouble" onclick="setDuplex('double')">وجهين</button>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="option-btn active" id="btnNoBind" onclick="setBinding(false)">بدون تجليد</button>
+          <button type="button" class="option-btn" id="btnBind" onclick="setBinding(true)">مع تجليد</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">عدد الصفحات</label>
+            <input type="number" id="pageCountInput" min="1" max="5000" value="1" oninput="recalcPrice()" />
+          </div>
+          <div>
+            <label class="field-label">عدد النسخ</label>
+            <input type="number" id="copiesInput" min="1" max="500" value="1" oninput="recalcPrice()" />
+          </div>
+        </div>
+
+        <label class="field-label">نطاق الصفحات (اختياري)</label>
+        <input type="text" id="pageRangeInput" placeholder="مثال: 1-15" />
+
+        <label class="field-label">ملاحظة لصاحب المكتبة (اختياري)</label>
+        <textarea id="notesInput" rows="2" placeholder="مثلاً: تغليف سلكي أو ورق مقوى"></textarea>
+
+        <div class="price-banner">
+          <span style="font-weight: 700;">السعر الإجمالي التقديري</span>
+          <span id="totalPriceLabel" class="price-value">0 د.ع</span>
+        </div>
+      </div>
+
+      <!-- Step 3: Send -->
+      <div class="card" style="margin-top: 14px;">
+        <div class="step-badge">الخطوة ٣</div>
+        <h2>ارسل الطلب (بدون تسجيل حساب)</h2>
+        <label class="field-label">اسمك</label>
+        <input type="text" id="customerNameInput" placeholder="أدخل اسمك الكامل" required />
+        <label class="field-label">رقم الهاتف</label>
+        <input type="tel" id="customerPhoneInput" placeholder="07701234567" required />
+        <button type="button" id="submitOrderBtn" class="pink-btn" onclick="submitOrder()">إرسال الطلب للطباعة</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Live Order Tracker -->
+    <div id="trackerSection" class="card" style="display: none; text-align: center;">
+      <div class="step-badge">تتبع الطلب المباشر</div>
+      <div style="margin: 8px 0;">رقم طلبك</div>
+      <div id="trackedOrderNum" class="order-num-badge">#--</div>
+      <div id="trackedFileInfo" style="margin-top: 10px; font-size: 13px; color: #475569;"></div>
+
+      <div class="tracker-steps" id="trackerSteps">
+        <div class="t-step" data-step="received">١. وصل الملف</div>
+        <div class="t-step" data-step="printing">٢. على الماكينة</div>
+        <div class="t-step" data-step="ready">٣. جاهز للاستلام</div>
+        <div class="t-step" data-step="picked_up">٤. تم الاستلام</div>
+      </div>
+
+      <button type="button" class="option-btn" style="margin-top: 16px; width: 100%;" onclick="resetForNewOrder()">
+        إرسال ملف جديد
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const DB_ID = "ai-studio-android-6ee1e7e2-4410-44ea-aed7-218242cfde49";
+    const firebaseConfig = {
+      projectId: "gen-lang-client-0072365360",
+      storageBucket: "gen-lang-client-0072365360.firebasestorage.app"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app, DB_ID);
+
+    const params = new URLSearchParams(window.location.search);
+    const shopSlug = (params.get("shop") || "maktabati").toLowerCase();
+
+    window.shopData = {
+      shopId: "demo_shop",
+      ownerId: "demo_owner",
+      name: "مكتبتي للطباعة الجامعية",
+      location: "الحرم الجامعي",
+      workingHours: "08:00 ص - 06:00 م",
+      acceptingOrders: true,
+      priceBwSingle: 50,
+      priceBwDouble: 75,
+      priceColorSingle: 150,
+      priceColorDouble: 250,
+      priceBinding: 1000
+    };
+
+    window.orderCfg = { colorMode: "bw", duplexMode: "single", binding: false, file: null, fileType: "pdf" };
+
+    async function loadShop() {
+      try {
+        const snap = await getDoc(doc(db, "shop_slugs", shopSlug));
+        if (snap.exists()) {
+          window.shopData = { ...window.shopData, ...snap.data() };
+        }
+      } catch (e) {
+        console.warn("Fallback shop metadata", e);
+      }
+      document.getElementById("shopName").textContent = window.shopData.name;
+      document.getElementById("shopMeta").textContent = `${window.shopData.location} • ${window.shopData.workingHours}`;
+      if (window.shopData.logoUrl) document.getElementById("shopLogo").src = window.shopData.logoUrl;
+      if (!window.shopData.acceptingOrders) {
+        document.getElementById("closedBanner").style.display = "block";
+        document.getElementById("submitOrderBtn").disabled = true;
+      }
+      window.recalcPrice();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 50 * 1024 * 1024) {
+        alert("الحد الأقصى لحجم الملف هو 50 ميجابايت");
+        e.target.value = "";
+        return;
+      }
+      window.orderCfg.file = file;
+      const ext = file.name.split(".").pop().toLowerCase();
+      window.orderCfg.fileType = ext === "pdf" ? "pdf" : (ext === "doc" || ext === "docx" ? "docx" : "image");
+
+      let pages = 1;
+      if (window.orderCfg.fileType === "pdf") {
+        try {
+          const buf = await file.slice(0, Math.min(file.size, 3 * 1024 * 1024)).text();
+          const matches = buf.match(/\/Type\s*\/Page[^s]/g);
+          if (matches && matches.length > 0) pages = matches.length;
+        } catch {}
+      }
+      document.getElementById("pageCountInput").value = pages;
+      document.getElementById("fileNameLabel").textContent = file.name;
+      document.getElementById("filePagesLabel").textContent = `${pages} صفحة`;
+      document.getElementById("filePill").style.display = "flex";
+      window.recalcPrice();
+    });
+
+    window.setColor = (mode) => {
+      window.orderCfg.colorMode = mode;
+      document.getElementById("btnBw").classList.toggle("active", mode === "bw");
+      document.getElementById("btnColor").classList.toggle("active", mode === "color");
+      window.recalcPrice();
+    };
+    window.setDuplex = (mode) => {
+      window.orderCfg.duplexMode = mode;
+      document.getElementById("btnSingle").classList.toggle("active", mode === "single");
+      document.getElementById("btnDouble").classList.toggle("active", mode === "double");
+      window.recalcPrice();
+    };
+    window.setBinding = (val) => {
+      window.orderCfg.binding = val;
+      document.getElementById("btnNoBind").classList.toggle("active", !val);
+      document.getElementById("btnBind").classList.toggle("active", val);
+      window.recalcPrice();
+    };
+
+    window.recalcPrice = () => {
+      const s = window.shopData;
+      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value || "1", 10));
+      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
+      const perPage = window.orderCfg.colorMode === "color"
+        ? (window.orderCfg.duplexMode === "double" ? s.priceColorDouble : s.priceColorSingle)
+        : (window.orderCfg.duplexMode === "double" ? s.priceBwDouble : s.priceBwSingle);
+      const total = pages * perPage * copies + (window.orderCfg.binding ? s.priceBinding * copies : 0);
+      document.getElementById("totalPriceLabel").textContent = `${Math.round(total)} د.ع`;
+      return Math.round(total);
+    };
+
+    window.submitOrder = async () => {
+      const name = document.getElementById("customerNameInput").value.trim();
+      const phone = document.getElementById("customerPhoneInput").value.trim();
+      if (!window.orderCfg.file) { alert("يرجى رفع الملف أولاً"); return; }
+      if (!name || phone.length < 5) { alert("يرجى إدخال الاسم ورقم الهاتف"); return; }
+
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري إرسال الطلب...";
+
+      const orderId = "ord_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      const orderNumber = Math.floor(10 + Math.random() * 89);
+      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value || "1", 10));
+      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
+      const totalPrice = window.recalcPrice();
+      const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      try {
+        await setDoc(doc(db, "shops", window.shopData.shopId, "orders", orderId), {
+          shopId: window.shopData.shopId,
+          ownerId: window.shopData.ownerId,
+          orderNumber,
+          customerName: name,
+          customerPhone: phone,
+          fileName: window.orderCfg.file.name,
+          fileUrl: `https://storage.googleapis.com/${firebaseConfig.storageBucket}/orders/${window.shopData.shopId}/${orderId}/${encodeURIComponent(window.orderCfg.file.name)}`,
+          fileType: window.orderCfg.fileType,
+          fileSizeBytes: window.orderCfg.file.size,
+          pageCount: pages,
+          colorMode: window.orderCfg.colorMode,
+          duplexMode: window.orderCfg.duplexMode,
+          copies,
+          binding: window.orderCfg.binding,
+          pageRange: document.getElementById("pageRangeInput").value.trim() || undefined,
+          notes: document.getElementById("notesInput").value.trim() || undefined,
+          totalPrice,
+          status: "received",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          expiresAt
+        });
+
+        await setDoc(doc(db, "shops", window.shopData.shopId, "order_status", orderId), {
+          shopId: window.shopData.shopId,
+          ownerId: window.shopData.ownerId,
+          orderNumber,
+          fileName: window.orderCfg.file.name,
+          totalPrice,
+          status: "received",
+          updatedAt: serverTimestamp()
+        });
+
+        localStorage.setItem("mktbaa_active_order", JSON.stringify({
+          shopId: window.shopData.shopId,
+          orderId,
+          orderNumber,
+          fileName: window.orderCfg.file.name,
+          totalPrice
+        }));
+        startTracking(window.shopData.shopId, orderId, orderNumber, window.orderCfg.file.name, totalPrice);
+      } catch (err) {
+        console.error(err);
+        alert("تعذر إرسال الطلب، يرجى التأكد من الاتصال والمحاولة مجدداً.");
+        btn.disabled = false;
+        btn.textContent = "إرسال الطلب للطباعة";
+      }
+    };
+
+    function startTracking(shopId, orderId, orderNumber, fileName, totalPrice) {
+      document.getElementById("orderFormSection").style.display = "none";
+      document.getElementById("trackerSection").style.display = "block";
+      document.getElementById("trackedOrderNum").textContent = `#${orderNumber}`;
+      document.getElementById("trackedFileInfo").textContent = `${fileName} • ${totalPrice} د.ع`;
+
+      const orderOrder = ["received", "printing", "ready", "picked_up"];
+      onSnapshot(doc(db, "shops", shopId, "order_status", orderId), (snap) => {
+        if (!snap.exists()) return;
+        const st = snap.data().status || "received";
+        const idx = orderOrder.indexOf(st);
+        document.querySelectorAll("#trackerSteps .t-step").forEach((el, i) => {
+          el.classList.remove("done", "current");
+          if (i < idx) el.classList.add("done");
+          else if (i === idx) el.classList.add("current");
+        });
+        if (st === "ready" && "Notification" in window && Notification.permission === "granted") {
+          new Notification("طلبك جاهز للاستلام!", { body: `طلب #${orderNumber} جاهز الآن في ${window.shopData.name}` });
+        }
+      });
+    }
+
+    window.resetForNewOrder = () => {
+      localStorage.removeItem("mktbaa_active_order");
+      window.location.reload();
+    };
+
+    const saved = localStorage.getItem("mktbaa_active_order");
+    if (saved) {
+      try {
+        const s = JSON.parse(saved);
+        startTracking(s.shopId, s.orderId, s.orderNumber, s.fileName, s.totalPrice);
+      } catch {}
+    }
+
+    loadShop();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

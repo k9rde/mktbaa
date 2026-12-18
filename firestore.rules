@@ -1,0 +1,269 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 64 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isValidPrice(val) {
+      return isNumber(val) && val >= 0 && val <= 1000000;
+    }
+
+    function isValidShop(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidSlug(data.slug) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 25 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 150 &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             data.workingHours is string && data.workingHours.size() >= 1 && data.workingHours.size() <= 100 &&
+             data.acceptingOrders is bool &&
+             isValidPrice(data.priceBwSingle) &&
+             isValidPrice(data.priceBwDouble) &&
+             isValidPrice(data.priceColorSingle) &&
+             isValidPrice(data.priceColorDouble) &&
+             isValidPrice(data.priceBinding) &&
+             data.nextOrderNumber is int && data.nextOrderNumber >= 1 && data.nextOrderNumber <= 10000000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidShopSlug(data) {
+      return data.shopId is string && isValidId(data.shopId) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidSlug(data.slug) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.location is string && data.location.size() >= 1 && data.location.size() <= 150 &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             data.workingHours is string && data.workingHours.size() >= 1 && data.workingHours.size() <= 100 &&
+             data.acceptingOrders is bool &&
+             isValidPrice(data.priceBwSingle) &&
+             isValidPrice(data.priceBwDouble) &&
+             isValidPrice(data.priceColorSingle) &&
+             isValidPrice(data.priceColorDouble) &&
+             isValidPrice(data.priceBinding) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.shopId is string && isValidId(data.shopId) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.orderNumber is int && data.orderNumber >= 1 && data.orderNumber <= 10000000 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 25 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000 &&
+             data.fileType in ['pdf', 'docx', 'image'] &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 52428800 &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
+             data.colorMode in ['bw', 'color'] &&
+             data.duplexMode in ['single', 'double'] &&
+             data.copies is int && data.copies >= 1 && data.copies <= 500 &&
+             data.binding is bool &&
+             (!('pageRange' in data) || (data.pageRange is string && data.pageRange.size() <= 60)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+             isValidPrice(data.totalPrice) &&
+             data.status in ['received', 'printing', 'ready', 'picked_up'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.expiresAt is timestamp;
+    }
+
+    function isValidOrderStatus(data) {
+      return data.shopId is string && isValidId(data.shopId) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.orderNumber is int && data.orderNumber >= 1 && data.orderNumber <= 10000000 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             isValidPrice(data.totalPrice) &&
+             data.status in ['received', 'printing', 'ready', 'picked_up'] &&
+             data.updatedAt is timestamp;
+    }
+
+    match /shops/{shopId} {
+      allow get: if isSignedIn() && isValidId(shopId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(shopId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'slug', 'name', 'phone', 'location',
+                         'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'nextOrderNumber', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'slug', 'name', 'phone', 'location', 'logoUrl',
+                         'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'nextOrderNumber', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidShop(incoming()) &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(shopId) &&
+                       isValidShop(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'slug', 'name', 'phone', 'location', 'logoUrl',
+                         'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'nextOrderNumber', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(shopId) && existing().ownerId == request.auth.uid;
+
+      match /orders/{orderId} {
+        allow get: if isSignedIn() && isValidId(shopId) && isValidId(orderId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(shopId) &&
+                         isValidId(orderId) &&
+                         incoming().shopId == shopId &&
+                         incoming().status == 'received' &&
+                         incoming().keys().hasAll([
+                           'shopId', 'ownerId', 'orderNumber', 'customerName', 'customerPhone',
+                           'fileName', 'fileUrl', 'fileType', 'fileSizeBytes', 'pageCount',
+                           'colorMode', 'duplexMode', 'copies', 'binding', 'totalPrice',
+                           'status', 'createdAt', 'updatedAt', 'expiresAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'ownerId', 'orderNumber', 'customerName', 'customerPhone',
+                           'fileName', 'fileUrl', 'fileType', 'fileSizeBytes', 'pageCount',
+                           'colorMode', 'duplexMode', 'copies', 'binding', 'pageRange', 'notes',
+                           'totalPrice', 'status', 'createdAt', 'updatedAt', 'expiresAt'
+                         ]) &&
+                         isValidOrder(incoming()) &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt <= request.time &&
+                         exists(/databases/$(database)/documents/shops/$(shopId)) &&
+                         incoming().ownerId == get(/databases/$(database)/documents/shops/$(shopId)).data.ownerId &&
+                         (
+                           (isSignedIn() && incoming().ownerId == request.auth.uid) ||
+                           get(/databases/$(database)/documents/shops/$(shopId)).data.acceptingOrders == true
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopId) &&
+                         isValidId(orderId) &&
+                         isValidOrder(incoming()) &&
+                         existing().ownerId == request.auth.uid &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().shopId == existing().shopId &&
+                         incoming().orderNumber == existing().orderNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt <= request.time &&
+                         existing().status != 'picked_up' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(shopId) && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /order_status/{orderId} {
+        allow get: if isValidId(shopId) && isValidId(orderId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(shopId) &&
+                         isValidId(orderId) &&
+                         incoming().shopId == shopId &&
+                         incoming().status == 'received' &&
+                         incoming().keys().hasAll([
+                           'shopId', 'ownerId', 'orderNumber', 'fileName', 'totalPrice', 'status', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'ownerId', 'orderNumber', 'fileName', 'totalPrice', 'status', 'updatedAt'
+                         ]) &&
+                         isValidOrderStatus(incoming()) &&
+                         incoming().updatedAt <= request.time &&
+                         exists(/databases/$(database)/documents/shops/$(shopId)) &&
+                         incoming().ownerId == get(/databases/$(database)/documents/shops/$(shopId)).data.ownerId;
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopId) &&
+                         isValidId(orderId) &&
+                         isValidOrderStatus(incoming()) &&
+                         existing().ownerId == request.auth.uid &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().shopId == existing().shopId &&
+                         incoming().updatedAt <= request.time &&
+                         existing().status != 'picked_up' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(shopId) && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    match /shop_slugs/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       incoming().slug == slug &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'shopId', 'ownerId', 'slug', 'name', 'location',
+                         'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'shopId', 'ownerId', 'slug', 'name', 'location', 'logoUrl',
+                         'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'updatedAt'
+                       ]) &&
+                       isValidShopSlug(incoming()) &&
+                       incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/shops/$(incoming().shopId)) &&
+                       get(/databases/$(database)/documents/shops/$(incoming().shopId)).data.ownerId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       isValidShopSlug(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().shopId == existing().shopId &&
+                       incoming().slug == existing().slug &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'location', 'logoUrl', 'workingHours', 'acceptingOrders',
+                         'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidSlug(slug) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

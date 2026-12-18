@@ -1,0 +1,17 @@
+{
+  "name": "مكتبتي — طلب طباعة سريع",
+  "short_name": "مكتبتي",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1D4ED8",
+  "theme_color": "#EC4899",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "../assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
