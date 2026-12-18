@@ -3,13 +3,8 @@ service firebase.storage {
   match /b/{bucket}/o {
     match /orders/{shopId}/{orderId}/{fileName} {
       allow create: if request.resource != null &&
-                       request.resource.size <= 50 * 1024 * 1024 &&
-                       (
-                         request.resource.contentType.matches('application/pdf') ||
-                         request.resource.contentType.matches('application/msword') ||
-                         request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document') ||
-                         request.resource.contentType.matches('image/.*')
-                       );
+                       request.resource.size > 0 &&
+                       request.resource.size <= 50 * 1024 * 1024;
       allow read, delete: if request.auth != null &&
                              firestore.get(/databases/(default)/documents/shops/$(shopId)).data.ownerId == request.auth.uid;
     }

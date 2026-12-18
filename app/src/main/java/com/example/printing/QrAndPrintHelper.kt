@@ -69,36 +69,49 @@ object QrAndPrintHelper {
             canvas.drawColor(Color.parseColor("#050B16"))
 
             val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
+                color = Color.parseColor("#0B1C30")
             }
-            canvas.drawRoundRect(90f, 120f, width - 90f, height - 120f, 56f, 56f, cardPaint)
+            canvas.drawRoundRect(84f, 110f, width - 84f, height - 110f, 64f, 64f, cardPaint)
+
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#38BDF8")
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+            }
+            canvas.drawRoundRect(84f, 110f, width - 84f, height - 110f, 64f, 64f, borderPaint)
 
             val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#050B16")
+                color = Color.parseColor("#F8FAFC")
                 textSize = 58f
                 typeface = Typeface.DEFAULT_BOLD
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText(shop.name, width / 2f, 250f, titlePaint)
+            canvas.drawText(shop.name, width / 2f, 245f, titlePaint)
 
             val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#0284C7")
-                textSize = 36f
+                color = Color.parseColor("#38BDF8")
+                textSize = 35f
                 typeface = Typeface.DEFAULT_BOLD
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText("امسح الباركود لرفع ملفك والطباعة فوراً", width / 2f, 330f, subPaint)
+            canvas.drawText("امسح الباركود لرفع ملفك والطباعة فوراً", width / 2f, 325f, subPaint)
+
+            val qrBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+            }
+            canvas.drawRoundRect((width - 740f) / 2f, 370f, (width + 740f) / 2f, 1110f, 44f, 44f, qrBgPaint)
 
             val qr = generateQrBitmap(shop.customerPortalUrl(), 680)
             canvas.drawBitmap(qr, (width - 680f) / 2f, 400f, null)
 
             val urlPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#334155")
+                color = Color.parseColor("#2DD4BF")
                 textSize = 26f
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText(shop.customerPortalUrl(), width / 2f, 1170f, urlPaint)
-            canvas.drawText("نظام مكتبتي للطباعة الذكية • بدون تثبيت تطبيق", width / 2f, 1245f, urlPaint)
+            canvas.drawText(shop.customerPortalUrl(), width / 2f, 1185f, urlPaint)
+            urlPaint.color = Color.parseColor("#CBD5E1")
+            canvas.drawText("نظام مكتبتي للطباعة الذكية • بدون تثبيت تطبيق", width / 2f, 1255f, urlPaint)
 
             val outDir = File(context.filesDir, "exports").apply { mkdirs() }
             val outFile = File(outDir, "qr_${shop.slug}.png")

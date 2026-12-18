@@ -56,7 +56,9 @@ import com.example.ui.components.CyanGlowButton
 import com.example.ui.components.GlassPillChip
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.SoundHapticEngine
+import androidx.compose.foundation.border
 import com.example.ui.theme.SkyAccent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -110,8 +112,9 @@ fun QrCodeScreen(
                 Box(
                     modifier = Modifier
                         .size(250.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .background(Color.White)
+                        .border(2.dp, SkyAccent.copy(alpha = 0.65f), RoundedCornerShape(28.dp))
                         .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -126,8 +129,9 @@ fun QrCodeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(SurfaceElevated.copy(alpha = 0.72f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

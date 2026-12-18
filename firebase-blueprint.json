@@ -68,7 +68,7 @@
         "customerPhone": { "type": "string" },
         "fileName": { "type": "string" },
         "fileUrl": { "type": "string" },
-        "fileType": { "type": "string", "enum": ["pdf", "docx", "image"] },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "excel", "ppt", "image", "other"] },
         "fileSizeBytes": { "type": "integer" },
         "pageCount": { "type": "integer" },
         "colorMode": { "type": "string", "enum": ["bw", "color"] },

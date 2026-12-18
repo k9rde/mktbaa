@@ -136,6 +136,21 @@ test("Customer can submit order when shop accepts orders, track non-PII status, 
     unauthDb.collection("shops").doc(SHOP_A).collection("orders").doc(orderId).set(validOrderPayload(SHOP_A, OWNER_A))
   );
   await assertSucceeds(
+    unauthDb.collection("shops").doc(SHOP_A).collection("orders").doc("order_excel_28").set(
+      validOrderPayload(SHOP_A, OWNER_A, { orderNumber: 28, fileName: "جدول_الدرجات.xlsx", fileType: "excel" })
+    )
+  );
+  await assertSucceeds(
+    unauthDb.collection("shops").doc(SHOP_A).collection("orders").doc("order_ppt_29").set(
+      validOrderPayload(SHOP_A, OWNER_A, { orderNumber: 29, fileName: "عرض_التخرج.pptx", fileType: "ppt" })
+    )
+  );
+  await assertSucceeds(
+    unauthDb.collection("shops").doc(SHOP_A).collection("orders").doc("order_other_30").set(
+      validOrderPayload(SHOP_A, OWNER_A, { orderNumber: 30, fileName: "ملف_تصميم.cdr", fileType: "other" })
+    )
+  );
+  await assertSucceeds(
     unauthDb.collection("shops").doc(SHOP_A).collection("order_status").doc(orderId).set({
       shopId: SHOP_A,
       ownerId: OWNER_A,

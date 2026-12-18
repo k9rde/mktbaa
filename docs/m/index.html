@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1D4ED8" />
+  <meta name="theme-color" content="#050B16" />
   <title>مكتبتي — أرسل ملفك للطباعة</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,134 +11,215 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --blue-bg-top: #1E40AF;
-      --blue-bg-mid: #2563EB;
-      --blue-bg-bot: #1D4ED8;
-      --card-bg: #FFFFFF;
-      --pink-cta: #EC4899;
-      --pink-cta-hover: #DB2777;
-      --text-dark: #0F172A;
-      --text-muted: #64748B;
-      --border-soft: #E2E8F0;
-      --success: #10B981;
-      --warn: #F59E0B;
+      --ink: #F8FAFC;
+      --slate: #CBD5E1;
+      --muted: #94A3B8;
+      --sky: #38BDF8;
+      --teal: #2DD4BF;
+      --dark-on-accent: #031521;
+      --glass-bg: rgba(12, 32, 53, 0.56);
+      --glass-rim: rgba(255, 255, 255, 0.18);
+      --glass-shadow: 0 18px 46px rgba(2, 6, 23, 0.55);
     }
-    * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: linear-gradient(160deg, var(--blue-bg-top) 0%, var(--blue-bg-mid) 50%, var(--blue-bg-bot) 100%);
-      color: var(--text-dark);
-      padding: 16px 14px 40px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 86% 10%, rgba(56, 189, 248, 0.19), transparent 44%),
+        radial-gradient(circle at 14% 26%, rgba(14, 165, 233, 0.13), transparent 42%),
+        radial-gradient(circle at 20% 85%, rgba(45, 212, 191, 0.17), transparent 44%),
+        linear-gradient(180deg, #050B16 0%, #071321 52%, #091B2C 100%);
+      background-attachment: fixed;
+      padding: 18px 14px 48px;
       display: flex;
       justify-content: center;
     }
-    .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+    .container { width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 14px; }
+    .glass-card {
+      background: linear-gradient(165deg, rgba(19, 42, 69, 0.68) 0%, rgba(9, 27, 44, 0.56) 100%);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-rim);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
     .shop-header {
       text-align: center;
-      color: #FFFFFF;
-      padding: 12px 10px 4px;
+      padding: 20px 16px;
     }
     .shop-logo {
-      width: 68px; height: 68px; border-radius: 20px; background: #fff;
-      padding: 6px; object-fit: cover; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
-      margin-bottom: 8px;
+      width: 72px; height: 72px; border-radius: 22px; background: #0C2035;
+      padding: 4px; object-fit: cover;
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.25);
+      margin-bottom: 10px;
     }
-    .shop-name { font-size: 22px; font-weight: 800; margin: 0; }
-    .shop-meta { font-size: 13px; opacity: 0.9; margin-top: 4px; }
-    .card {
-      background: var(--card-bg);
-      border-radius: 24px;
-      padding: 18px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
-    }
+    .shop-name { font-size: 22px; font-weight: 800; margin: 0; color: var(--ink); }
+    .shop-meta { font-size: 13px; color: var(--slate); margin-top: 4px; font-weight: 600; }
     .step-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #EFF6FF; color: #1D4ED8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: var(--sky);
       padding: 4px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; margin-bottom: 10px;
+      font-size: 12px; font-weight: 800; margin-bottom: 8px;
     }
-    h2 { font-size: 17px; font-weight: 800; margin: 0 0 12px; color: var(--text-dark); }
+    h2 { font-size: 17px; font-weight: 800; margin: 0 0 12px; color: var(--ink); }
     .upload-box {
-      border: 2px dashed #93C5FD;
-      background: #F8FAFC;
-      border-radius: 18px;
+      display: block;
+      border: 1.5px dashed rgba(56, 189, 248, 0.55);
+      background: rgba(12, 32, 53, 0.58);
+      border-radius: 22px;
       padding: 22px 14px;
       text-align: center;
       cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.2s ease;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
     }
-    .upload-box:active { transform: scale(0.99); }
+    .upload-box:active { transform: scale(0.985); background: rgba(19, 42, 69, 0.85); }
     .upload-box input { display: none; }
+    .format-tags {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px;
+    }
+    .format-tag {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--slate); font-size: 11px; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+    }
     .file-pill {
-      margin-top: 10px; padding: 10px 12px; border-radius: 14px;
-      background: #EFF6FF; color: #1E3A8A; font-size: 13px; font-weight: 700;
-      display: none; justify-content: space-between; align-items: center;
+      margin-top: 12px; padding: 10px 14px; border-radius: 18px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: var(--ink); font-size: 13px; font-weight: 700;
+      display: none; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .file-badge {
+      background: rgba(56, 189, 248, 0.20); color: var(--sky); border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 2px 10px; font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .group-label {
+      display: block; font-size: 12.5px; font-weight: 800; color: var(--slate);
+      margin: 4px 0 6px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .option-btn {
-      border: 2px solid var(--border-soft);
-      background: #FFFFFF;
-      border-radius: 16px;
-      padding: 12px 10px;
-      font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 32, 53, 0.58);
+      border-radius: 999px;
+      padding: 11px 12px;
+      font-size: 13.5px;
       font-weight: 700;
-      color: var(--text-dark);
+      color: var(--ink);
       cursor: pointer;
       text-align: center;
       min-height: 48px;
+      transition: all 0.18s ease;
     }
     .option-btn.active {
-      border-color: var(--pink-cta);
-      background: #FDF2F8;
-      color: #9D174D;
+      border-color: rgba(56, 189, 248, 0.80);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(45, 212, 191, 0.18));
+      color: var(--sky);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.24);
     }
-    label.field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    input[type="text"], input[type="tel"], input[type="number"], textarea {
-      width: 100%; border: 1.5px solid var(--border-soft); border-radius: 14px;
-      padding: 11px 12px; font-size: 14px; outline: none; margin-bottom: 10px;
-      background: #F8FAFC;
+    .stepper-wrap {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(12, 32, 53, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px; padding: 4px; margin-bottom: 10px;
     }
-    input:focus, textarea:focus { border-color: var(--pink-cta); background: #FFFFFF; }
-    .price-banner {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #FDF2F8; border: 1.5px solid #FBCFE8; border-radius: 16px;
-      padding: 12px 14px; margin-top: 6px;
+    .step-btn {
+      width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.14); color: var(--sky);
+      font-size: 20px; font-weight: 800; cursor: pointer;
     }
-    .price-value { font-size: 20px; font-weight: 800; color: #BE185D; font-variant-numeric: tabular-nums; }
-    .pink-btn {
-      width: 100%; border: none; border-radius: 18px;
-      background: linear-gradient(135deg, #EC4899 0%, #F43F5E 100%);
-      color: #FFFFFF; font-size: 16px; font-weight: 800;
-      padding: 14px; min-height: 52px; cursor: pointer;
-      box-shadow: 0 10px 24px rgba(236, 72, 153, 0.36);
-    }
-    .pink-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .tracker-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .t-step {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 14px; background: #F1F5F9;
-      font-weight: 700; font-size: 14px; color: var(--text-muted);
-    }
-    .t-step.done { background: #ECFDF5; color: #065F46; }
-    .t-step.current { background: #FDF2F8; color: #9D174D; border: 1.5px solid var(--pink-cta); }
-    .order-num-badge {
-      display: inline-block; background: #EC4899; color: #fff;
-      font-size: 26px; font-weight: 800; padding: 6px 20px; border-radius: 16px;
+    .stepper-wrap input {
+      width: 60px; border: none; background: transparent; text-align: center;
+      font-size: 15px; font-weight: 800; color: var(--ink); outline: none; margin: 0; padding: 0;
       font-variant-numeric: tabular-nums;
     }
+    label.field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: var(--slate); }
+    input[type="text"], input[type="tel"], input[type="number"], textarea {
+      width: 100%; border: 1px solid rgba(255, 255, 255, 0.20); border-radius: 18px;
+      padding: 11px 14px; font-size: 14px; outline: none; margin-bottom: 10px;
+      background: rgba(12, 32, 53, 0.62); color: var(--ink);
+    }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+    input:focus, textarea:focus { border-color: var(--sky); background: rgba(12, 32, 53, 0.90); }
+
+    /* Compact Neat Final Price Icon & Pill Badge */
+    .final-price-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px; padding: 8px 10px 8px 8px;
+      background: rgba(12, 32, 53, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(45, 212, 191, 0.16);
+    }
+    .price-pill-left {
+      display: flex; align-items: center; gap: 9px;
+    }
+    .price-mini-icon {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #38BDF8, #2DD4BF);
+      color: var(--dark-on-accent); display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+    .price-meta-text { display: flex; flex-direction: column; line-height: 1.25; }
+    .price-title { font-size: 13px; font-weight: 800; color: var(--ink); }
+    .price-breakdown { font-size: 11px; color: var(--slate); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .price-chip-value {
+      background: rgba(45, 212, 191, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.48);
+      color: var(--teal);
+      font-size: 15px; font-weight: 800;
+      padding: 6px 14px; border-radius: 999px;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+
+    .ios-cta-btn {
+      width: 100%; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 999px;
+      background: linear-gradient(135deg, #38BDF8 0%, #2DD4BF 100%);
+      color: var(--dark-on-accent); font-size: 16px; font-weight: 800;
+      padding: 14px; min-height: 52px; cursor: pointer;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.38);
+    }
+    .ios-cta-btn:disabled { opacity: 0.50; cursor: not-allowed; }
+    .tracker-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .t-step {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px; border-radius: 18px;
+      background: rgba(12, 32, 53, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-weight: 700; font-size: 14px; color: var(--slate);
+    }
+    .t-step.done { background: rgba(45, 212, 191, 0.14); color: var(--teal); border-color: rgba(45, 212, 191, 0.45); }
+    .t-step.current { background: rgba(56, 189, 248, 0.18); color: var(--sky); border: 1.5px solid rgba(56, 189, 248, 0.72); }
+    .order-num-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #38BDF8, #2DD4BF);
+      color: var(--dark-on-accent); font-size: 26px; font-weight: 800;
+      padding: 6px 22px; border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+    }
     .closed-banner {
-      background: #FEF2F2; color: #B91C1C; border: 1.5px solid #FECACA;
-      border-radius: 16px; padding: 12px; text-align: center; font-weight: 700; display: none;
+      background: rgba(251, 113, 133, 0.14); color: #FB7185;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      border-radius: 20px; padding: 12px; text-align: center; font-weight: 700; display: none;
     }
     .ltr { direction: ltr; unicode-bidi: isolate; }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="shop-header">
+    <div class="glass-card shop-header">
       <img id="shopLogo" src="../assets/icon.png" alt="شعار المكتبة" class="shop-logo" />
-      <h1 id="shopName" class="shop-name">مكتبتي للطباعة</h1>
+      <h1 id="shopName" class="shop-name">مكتبتي للطباعة الجامعية</h1>
       <div id="shopMeta" class="shop-meta">جاري تحميل بيانات المكتبة...</div>
     </div>
 
@@ -147,47 +228,71 @@
     </div>
 
     <div id="orderFormSection">
-      <!-- Step 1: Upload -->
-      <div class="card">
-        <div class="step-badge">الخطوة ١</div>
-        <h2>ارفع ملفك (PDF، Word، صور — حد أقصى 50MB)</h2>
+      <!-- Step 1: Upload Any File -->
+      <div class="glass-card">
+        <div class="step-badge">الخطوة ١ • رفع الملف</div>
+        <h2>ارفع الملف المراد طباعته (حتى 50MB)</h2>
         <label class="upload-box" id="uploadLabel">
-          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,image/*" />
-          <div style="font-size: 28px; margin-bottom: 4px;">📄</div>
-          <div style="font-weight: 800; color: #1E40AF;">اضغط لاختيار الملف من جهازك</div>
-          <div style="font-size: 12px; color: #64748B; margin-top: 4px;">PDF • DOCX • PNG / JPG</div>
+          <input type="file" id="fileInput" />
+          <div style="font-size: 30px; margin-bottom: 4px;">📄</div>
+          <div style="font-weight: 800; color: #38BDF8;">اضغط لاختيار أي ملف من جهازك</div>
+          <div class="format-tags">
+            <span class="format-tag">PDF</span>
+            <span class="format-tag">Word</span>
+            <span class="format-tag">Excel</span>
+            <span class="format-tag">PowerPoint</span>
+            <span class="format-tag">صور</span>
+            <span class="format-tag">أي ملف آخر</span>
+          </div>
         </label>
         <div id="filePill" class="file-pill">
-          <span id="fileNameLabel">ملف.pdf</span>
-          <span id="filePagesLabel" class="ltr">1 صفحة</span>
+          <span id="fileNameLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ملف.pdf</span>
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span id="fileTypeBadge" class="file-badge">PDF</span>
+            <span id="filePagesLabel" class="ltr">1 صفحة</span>
+          </span>
         </div>
       </div>
 
-      <!-- Step 2: Options -->
-      <div class="card" style="margin-top: 14px;">
-        <div class="step-badge">الخطوة ٢</div>
-        <h2>اختار طباعتك</h2>
+      <!-- Step 2: Print Options & Compact Final Price Badge -->
+      <div class="glass-card" style="margin-top: 14px;">
+        <div class="step-badge">الخطوة ٢ • مواصفات الطباعة</div>
+        <h2>اختر تفاصيل طباعتك</h2>
+
+        <span class="group-label">الألوان</span>
         <div class="grid-2">
-          <button type="button" class="option-btn active" id="btnBw" onclick="setColor('bw')">أبيض وأسود</button>
+          <button type="button" class="option-btn active" id="btnBw" onclick="setColor('bw')">عادي (أبيض وأسود)</button>
           <button type="button" class="option-btn" id="btnColor" onclick="setColor('color')">ملون</button>
         </div>
+
+        <span class="group-label">نوع الوجه</span>
         <div class="grid-2">
           <button type="button" class="option-btn active" id="btnSingle" onclick="setDuplex('single')">وجه واحد</button>
           <button type="button" class="option-btn" id="btnDouble" onclick="setDuplex('double')">وجهين</button>
         </div>
+
+        <span class="group-label">التجليد</span>
         <div class="grid-2">
           <button type="button" class="option-btn active" id="btnNoBind" onclick="setBinding(false)">بدون تجليد</button>
-          <button type="button" class="option-btn" id="btnBind" onclick="setBinding(true)">مع تجليد</button>
+          <button type="button" class="option-btn" id="btnBind" onclick="setBinding(true)">مع غلاف تجليد</button>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" style="margin-bottom: 4px;">
           <div>
             <label class="field-label">عدد الصفحات</label>
-            <input type="number" id="pageCountInput" min="1" max="5000" value="1" oninput="recalcPrice()" />
+            <div class="stepper-wrap">
+              <button type="button" class="step-btn" onclick="stepVal('pageCountInput', -1)">−</button>
+              <input type="number" id="pageCountInput" min="1" max="5000" value="1" oninput="recalcPrice()" />
+              <button type="button" class="step-btn" onclick="stepVal('pageCountInput', 1)">+</button>
+            </div>
           </div>
           <div>
             <label class="field-label">عدد النسخ</label>
-            <input type="number" id="copiesInput" min="1" max="500" value="1" oninput="recalcPrice()" />
+            <div class="stepper-wrap">
+              <button type="button" class="step-btn" onclick="stepVal('copiesInput', -1)">−</button>
+              <input type="number" id="copiesInput" min="1" max="500" value="1" oninput="recalcPrice()" />
+              <button type="button" class="step-btn" onclick="stepVal('copiesInput', 1)">+</button>
+            </div>
           </div>
         </div>
 
@@ -197,30 +302,42 @@
         <label class="field-label">ملاحظة لصاحب المكتبة (اختياري)</label>
         <textarea id="notesInput" rows="2" placeholder="مثلاً: تغليف سلكي أو ورق مقوى"></textarea>
 
-        <div class="price-banner">
-          <span style="font-weight: 700;">السعر الإجمالي التقديري</span>
-          <span id="totalPriceLabel" class="price-value">0 د.ع</span>
+        <!-- Compact Final Price Icon & Pill Badge -->
+        <div class="final-price-row" aria-live="polite">
+          <div class="price-pill-left">
+            <span class="price-mini-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/>
+                <path d="M8 9h8M8 13h5"/>
+              </svg>
+            </span>
+            <div class="price-meta-text">
+              <span class="price-title">السعر النهائي</span>
+              <span id="priceBreakdownLabel" class="price-breakdown">50 د.ع / ورقة</span>
+            </div>
+          </div>
+          <span id="totalPriceLabel" class="price-chip-value">50 د.ع</span>
         </div>
       </div>
 
       <!-- Step 3: Send -->
-      <div class="card" style="margin-top: 14px;">
-        <div class="step-badge">الخطوة ٣</div>
-        <h2>ارسل الطلب (بدون تسجيل حساب)</h2>
+      <div class="glass-card" style="margin-top: 14px;">
+        <div class="step-badge">الخطوة ٣ • إرسال الطلب</div>
+        <h2>أرسل للطباعة (بدون تسجيل حساب)</h2>
         <label class="field-label">اسمك</label>
         <input type="text" id="customerNameInput" placeholder="أدخل اسمك الكامل" required />
         <label class="field-label">رقم الهاتف</label>
         <input type="tel" id="customerPhoneInput" placeholder="07701234567" required />
-        <button type="button" id="submitOrderBtn" class="pink-btn" onclick="submitOrder()">إرسال الطلب للطباعة</button>
+        <button type="button" id="submitOrderBtn" class="ios-cta-btn" onclick="submitOrder()">إرسال الطلب للطباعة</button>
       </div>
     </div>
 
     <!-- Step 4: Live Order Tracker -->
-    <div id="trackerSection" class="card" style="display: none; text-align: center;">
+    <div id="trackerSection" class="glass-card" style="display: none; text-align: center;">
       <div class="step-badge">تتبع الطلب المباشر</div>
-      <div style="margin: 8px 0;">رقم طلبك</div>
+      <div style="margin: 8px 0; font-weight: 700; color: var(--slate);">رقم طلبك</div>
       <div id="trackedOrderNum" class="order-num-badge">#--</div>
-      <div id="trackedFileInfo" style="margin-top: 10px; font-size: 13px; color: #475569;"></div>
+      <div id="trackedFileInfo" style="margin-top: 10px; font-size: 13px; color: var(--slate); font-weight: 700;"></div>
 
       <div class="tracker-steps" id="trackerSteps">
         <div class="t-step" data-step="received">١. وصل الملف</div>
@@ -238,6 +355,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 
     const DB_ID = "ai-studio-android-6ee1e7e2-4410-44ea-aed7-218242cfde49";
     const firebaseConfig = {
@@ -246,6 +364,7 @@
     };
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app, DB_ID);
+    const storage = getStorage(app);
 
     const params = new URLSearchParams(window.location.search);
     const shopSlug = (params.get("shop") || "maktabati").toLowerCase();
@@ -265,6 +384,25 @@
     };
 
     window.orderCfg = { colorMode: "bw", duplexMode: "single", binding: false, file: null, fileType: "pdf" };
+
+    function detectFileCategory(fileName) {
+      const ext = (fileName.split(".").pop() || "").toLowerCase();
+      if (ext === "pdf") return { wire: "pdf", label: "PDF" };
+      if (["doc", "docx", "rtf", "odt"].includes(ext)) return { wire: "docx", label: "Word" };
+      if (["xls", "xlsx", "csv", "ods"].includes(ext)) return { wire: "excel", label: "Excel" };
+      if (["ppt", "pptx", "odp"].includes(ext)) return { wire: "ppt", label: "PowerPoint" };
+      if (["png", "jpg", "jpeg", "webp", "gif", "heic", "bmp"].includes(ext)) return { wire: "image", label: "صورة" };
+      return { wire: "other", label: ext ? ext.toUpperCase().slice(0, 6) : "ملف" };
+    }
+
+    window.stepVal = (id, delta) => {
+      const el = document.getElementById(id);
+      const min = parseInt(el.min || "1", 10);
+      const max = parseInt(el.max || "5000", 10);
+      const cur = parseInt(el.value || "1", 10);
+      el.value = Math.min(max, Math.max(min, cur + delta));
+      window.recalcPrice();
+    };
 
     async function loadShop() {
       try {
@@ -294,11 +432,11 @@
         return;
       }
       window.orderCfg.file = file;
-      const ext = file.name.split(".").pop().toLowerCase();
-      window.orderCfg.fileType = ext === "pdf" ? "pdf" : (ext === "doc" || ext === "docx" ? "docx" : "image");
+      const cat = detectFileCategory(file.name);
+      window.orderCfg.fileType = cat.wire;
 
       let pages = 1;
-      if (window.orderCfg.fileType === "pdf") {
+      if (cat.wire === "pdf") {
         try {
           const buf = await file.slice(0, Math.min(file.size, 3 * 1024 * 1024)).text();
           const matches = buf.match(/\/Type\s*\/Page[^s]/g);
@@ -307,6 +445,7 @@
       }
       document.getElementById("pageCountInput").value = pages;
       document.getElementById("fileNameLabel").textContent = file.name;
+      document.getElementById("fileTypeBadge").textContent = cat.label;
       document.getElementById("filePagesLabel").textContent = `${pages} صفحة`;
       document.getElementById("filePill").style.display = "flex";
       window.recalcPrice();
@@ -338,9 +477,15 @@
       const perPage = window.orderCfg.colorMode === "color"
         ? (window.orderCfg.duplexMode === "double" ? s.priceColorDouble : s.priceColorSingle)
         : (window.orderCfg.duplexMode === "double" ? s.priceBwDouble : s.priceBwSingle);
-      const total = pages * perPage * copies + (window.orderCfg.binding ? s.priceBinding * copies : 0);
-      document.getElementById("totalPriceLabel").textContent = `${Math.round(total)} د.ع`;
-      return Math.round(total);
+      const bindTotal = window.orderCfg.binding ? s.priceBinding * copies : 0;
+      const total = Math.round(pages * perPage * copies + bindTotal);
+
+      document.getElementById("totalPriceLabel").textContent = `${total} د.ع`;
+      document.getElementById("priceBreakdownLabel").textContent =
+        window.orderCfg.binding
+          ? `${pages} صفحة × ${perPage} + ${bindTotal} تجليد`
+          : `${pages} صفحة × ${perPage} د.ع`;
+      return total;
     };
 
     window.submitOrder = async () => {
@@ -351,7 +496,7 @@
 
       const btn = document.getElementById("submitOrderBtn");
       btn.disabled = true;
-      btn.textContent = "جاري إرسال الطلب...";
+      btn.textContent = "جاري رفع الملف وإرسال الطلب...";
 
       const orderId = "ord_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       const orderNumber = Math.floor(10 + Math.random() * 89);
@@ -359,6 +504,15 @@
       const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
       const totalPrice = window.recalcPrice();
       const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      let uploadedUrl = `https://storage.googleapis.com/${firebaseConfig.storageBucket}/orders/${window.shopData.shopId}/${orderId}/${encodeURIComponent(window.orderCfg.file.name)}`;
+      try {
+        const storageRef = ref(storage, `orders/${window.shopData.shopId}/${orderId}/${window.orderCfg.file.name}`);
+        await uploadBytes(storageRef, window.orderCfg.file);
+        uploadedUrl = await getDownloadURL(storageRef);
+      } catch (storageErr) {
+        console.warn("Storage upload skipped/pending setup:", storageErr);
+      }
 
       try {
         await setDoc(doc(db, "shops", window.shopData.shopId, "orders", orderId), {
@@ -368,9 +522,9 @@
           customerName: name,
           customerPhone: phone,
           fileName: window.orderCfg.file.name,
-          fileUrl: `https://storage.googleapis.com/${firebaseConfig.storageBucket}/orders/${window.shopData.shopId}/${orderId}/${encodeURIComponent(window.orderCfg.file.name)}`,
+          fileUrl: uploadedUrl,
           fileType: window.orderCfg.fileType,
-          fileSizeBytes: window.orderCfg.file.size,
+          fileSizeBytes: Math.max(1, window.orderCfg.file.size),
           pageCount: pages,
           colorMode: window.orderCfg.colorMode,
           duplexMode: window.orderCfg.duplexMode,

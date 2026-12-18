@@ -16,7 +16,7 @@ import org.json.JSONObject
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "mktbaa_settings")
 
 data class AppPreferences(
-    val glassOpacity: Float = 0.16f,
+    val glassOpacity: Float = 0.42f,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val autoCheckUpdates: Boolean = true,
@@ -42,7 +42,7 @@ class AppSettingsStore(private val context: Context) {
 
     val preferencesFlow: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
         AppPreferences(
-            glassOpacity = prefs[Keys.GLASS_OPACITY] ?: 0.16f,
+            glassOpacity = (prefs[Keys.GLASS_OPACITY] ?: 0.42f).coerceIn(0.20f, 0.85f),
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
@@ -62,7 +62,7 @@ class AppSettingsStore(private val context: Context) {
     }
 
     suspend fun setGlassOpacity(value: Float) {
-        context.dataStore.edit { it[Keys.GLASS_OPACITY] = value.coerceIn(0.06f, 0.42f) }
+        context.dataStore.edit { it[Keys.GLASS_OPACITY] = value.coerceIn(0.20f, 0.85f) }
     }
 
     suspend fun setSoundEnabled(enabled: Boolean) {

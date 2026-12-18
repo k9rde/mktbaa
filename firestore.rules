@@ -79,7 +79,7 @@ service cloud.firestore {
              data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 25 &&
              data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
              data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000 &&
-             data.fileType in ['pdf', 'docx', 'image'] &&
+             data.fileType in ['pdf', 'docx', 'excel', 'ppt', 'image', 'other'] &&
              data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 52428800 &&
              data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
              data.colorMode in ['bw', 'color'] &&

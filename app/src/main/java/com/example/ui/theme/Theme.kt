@@ -8,7 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
-val LocalGlassOpacity = staticCompositionLocalOf { 0.16f }
+val LocalGlassOpacity = staticCompositionLocalOf { 0.42f }
 
 private val DarkLiquidGlassScheme = darkColorScheme(
     primary = SkyAccent,
@@ -23,9 +23,9 @@ private val DarkLiquidGlassScheme = darkColorScheme(
     onTertiary = DarkOnAccent,
     background = DeepCanvasTop,
     onBackground = TextPrimary,
-    surface = DeepCanvasBottom,
+    surface = SurfaceElevated,
     onSurface = TextPrimary,
-    surfaceVariant = SurfaceElevated,
+    surfaceVariant = DeepCanvasBottom,
     onSurfaceVariant = TextSecondary,
     error = DangerCoral,
     onError = DarkOnAccent,
@@ -35,12 +35,12 @@ private val DarkLiquidGlassScheme = darkColorScheme(
 
 @Composable
 fun MktbaaTheme(
-    glassOpacity: Float = 0.16f,
+    glassOpacity: Float = 0.42f,
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
-        LocalGlassOpacity provides glassOpacity.coerceIn(0.06f, 0.42f)
+        LocalGlassOpacity provides glassOpacity.coerceIn(0.20f, 0.85f)
     ) {
         MaterialTheme(
             colorScheme = DarkLiquidGlassScheme,

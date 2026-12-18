@@ -63,8 +63,9 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.SoundHapticEngine
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
-import com.example.ui.theme.DeepCanvasBottom
+import com.example.ui.theme.DialogSurfaceDark
 import com.example.ui.theme.SkyAccent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
@@ -178,11 +179,11 @@ fun SettingsScreen(
                     SoundHapticEngine.triggerClick(view)
                     onGlassOpacityChange(it)
                 },
-                valueRange = 0.06f..0.42f,
+                valueRange = 0.20f..0.85f,
                 colors = SliderDefaults.colors(
-                    thumbColor = SkyAccent,
-                    activeTrackColor = TealAccent,
-                    inactiveTrackColor = TextSecondary.copy(alpha = 0.25f)
+                    thumbColor = androidx.compose.ui.graphics.Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                    activeTrackColor = SkyAccent,
+                    inactiveTrackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
                 ),
                 modifier = Modifier.testTag("glass_opacity_slider")
             )
@@ -342,7 +343,7 @@ fun SettingsScreen(
     if (showPrivacySheet) {
         AlertDialog(
             onDismissRequest = { showPrivacySheet = false },
-            containerColor = DeepCanvasBottom,
+            containerColor = DialogSurfaceDark,
             title = { Text("سياسة الخصوصية — تطبيق مكتبتي", color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -375,7 +376,7 @@ fun SettingsScreen(
     if (showPermissionGuide) {
         AlertDialog(
             onDismissRequest = { showPermissionGuide = false },
-            containerColor = DeepCanvasBottom,
+            containerColor = DialogSurfaceDark,
             title = { Text("إذن الإشعارات مطلوب", color = TextPrimary) },
             text = {
                 Text(
@@ -425,8 +426,10 @@ private fun SettingsSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = DarkOnAccent,
-                checkedTrackColor = TealAccent
+                checkedThumbColor = androidx.compose.ui.graphics.Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                checkedTrackColor = TealAccent,
+                uncheckedThumbColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f),
+                uncheckedTrackColor = SurfaceElevated
             )
         )
     }

@@ -44,6 +44,7 @@ import com.example.ui.components.CyanGlowButton
 import com.example.ui.components.DarkLiquidGlassBackground
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.SkyAccent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
@@ -181,10 +182,12 @@ fun GlassTextField(
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = SurfaceElevated.copy(alpha = 0.78f),
+            unfocusedContainerColor = SurfaceElevated.copy(alpha = 0.48f),
             focusedBorderColor = SkyAccent,
-            unfocusedBorderColor = TextMuted.copy(alpha = 0.4f),
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
             focusedLabelColor = SkyAccent,
             unfocusedLabelColor = TextSecondary,
             focusedTextColor = TextPrimary,

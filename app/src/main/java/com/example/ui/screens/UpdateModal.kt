@@ -58,6 +58,7 @@ import com.example.ui.components.GlassPillChip
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.SkyAccent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
@@ -82,7 +83,7 @@ fun LiveUpdateModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.65f))
+            .background(Color(0xFF020617).copy(alpha = 0.72f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -308,8 +309,8 @@ private fun UpdateContentLayout(
         Spacer(Modifier.height(6.dp))
         LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
-            color = TealAccent,
-            trackColor = Color.White.copy(alpha = 0.14f),
+            color = SkyAccent,
+            trackColor = SkyAccent.copy(alpha = 0.14f),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
@@ -350,9 +351,9 @@ private fun UpdateContentLayout(
 private fun MetaChip(text: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(SurfaceElevated.copy(alpha = 0.74f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(

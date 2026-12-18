@@ -39,6 +39,7 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.SkyAccent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
@@ -143,13 +144,13 @@ fun PricingStatsScreen(
         // Pricing Editor Section
         LiquidGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
             Text(
-                text = "قائمة الأسعار وساعات العمل",
+                text = "تسعيرة الورقة والتجليد وساعات العمل",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "يُحدّث السعر تلقائياً في صفحة الزبون فور الحفظ.",
+                text = "حدد سعر الورقة الواحدة (عادي أو ملون، وجه أو وجهين) وسعر غلاف التجليد؛ يُحسب السعر النهائي تلقائياً للزبون.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )
@@ -160,7 +161,7 @@ fun PricingStatsScreen(
                     GlassTextField(
                         value = bwSingle,
                         onValueChange = { bwSingle = it.filter(Char::isDigit) },
-                        label = "أبيض/أسود (وجه)",
+                        label = "عادي (وجه واحد)",
                         leadingIcon = Icons.Rounded.AttachMoney,
                         keyboardType = KeyboardType.Number,
                         testTag = "price_bw_single_input"
@@ -170,7 +171,7 @@ fun PricingStatsScreen(
                     GlassTextField(
                         value = bwDouble,
                         onValueChange = { bwDouble = it.filter(Char::isDigit) },
-                        label = "أبيض/أسود (وجهين)",
+                        label = "عادي (وجهين)",
                         leadingIcon = Icons.Rounded.AttachMoney,
                         keyboardType = KeyboardType.Number,
                         testTag = "price_bw_double_input"
@@ -183,7 +184,7 @@ fun PricingStatsScreen(
                     GlassTextField(
                         value = colorSingle,
                         onValueChange = { colorSingle = it.filter(Char::isDigit) },
-                        label = "ملون (وجه)",
+                        label = "ملون (وجه واحد)",
                         leadingIcon = Icons.Rounded.AttachMoney,
                         keyboardType = KeyboardType.Number,
                         testTag = "price_color_single_input"
@@ -204,7 +205,7 @@ fun PricingStatsScreen(
             GlassTextField(
                 value = bindingPrice,
                 onValueChange = { bindingPrice = it.filter(Char::isDigit) },
-                label = "سعر التجليد للنسخة",
+                label = "سعر غلاف التجليد للنسخة",
                 leadingIcon = Icons.Rounded.AttachMoney,
                 keyboardType = KeyboardType.Number,
                 testTag = "price_binding_input"
@@ -216,6 +217,15 @@ fun PricingStatsScreen(
                 label = "ساعات العمل",
                 leadingIcon = Icons.Rounded.AccessTime,
                 testTag = "working_hours_input"
+            )
+            Spacer(Modifier.height(12.dp))
+
+            val sampleBwTotal = ((bwDouble.toDoubleOrNull() ?: 75.0) * 10 + (bindingPrice.toDoubleOrNull() ?: 1000.0)).toInt()
+            val sampleColorTotal = ((colorSingle.toDoubleOrNull() ?: 150.0) * 10).toInt()
+            Text(
+                text = "مثال 10 ورقات: عادي وجهين + تجليد = $sampleBwTotal د.ع • ملون وجه = $sampleColorTotal د.ع",
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TabularNumFeature),
+                color = SkyAccent
             )
             Spacer(Modifier.height(12.dp))
 
@@ -240,8 +250,9 @@ fun PricingStatsScreen(
                     checked = acceptingOrders,
                     onCheckedChange = { acceptingOrders = it },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = DarkOnAccent,
+                        checkedThumbColor = androidx.compose.ui.graphics.Color(0xFFE0F7FF).copy(alpha = 0.92f),
                         checkedTrackColor = TealAccent,
+                        uncheckedThumbColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f),
                         uncheckedTrackColor = DangerCoral.copy(alpha = 0.35f)
                     ),
                     modifier = Modifier.testTag("accepting_orders_switch")

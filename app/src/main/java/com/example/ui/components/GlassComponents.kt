@@ -71,12 +71,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.CyanGlow
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DeepCanvasBottom
+import com.example.ui.theme.DeepCanvasMid
 import com.example.ui.theme.DeepCanvasTop
+import com.example.ui.theme.GlassShadowAmbient
 import com.example.ui.theme.InstagramPink
 import com.example.ui.theme.InstagramViolet
 import com.example.ui.theme.LocalGlassOpacity
+import com.example.ui.theme.PrismIndigoOrb
+import com.example.ui.theme.PrismMintOrb
+import com.example.ui.theme.PrismSkyOrb
 import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TealAccent
@@ -87,6 +93,9 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Dark Liquid Glass gradient canvas (#050B16 -> #091B2C) with subtle cyan/teal ambient glow orbs.
+ */
 @Composable
 fun DarkLiquidGlassBackground(
     modifier: Modifier = Modifier,
@@ -97,27 +106,39 @@ fun DarkLiquidGlassBackground(
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(DeepCanvasTop, DeepCanvasBottom, DeepCanvasTop)
+                    colors = listOf(DeepCanvasTop, DeepCanvasMid, DeepCanvasBottom)
                 )
             )
             .drawBehind {
+                // Top-right glowing cyan ambient orb
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(SkyAccent.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(size.width * 0.85f, size.height * 0.12f),
-                        radius = size.width * 0.72f
+                        colors = listOf(PrismSkyOrb.copy(alpha = 0.19f), Color.Transparent),
+                        center = Offset(size.width * 0.86f, size.height * 0.08f),
+                        radius = size.width * 0.78f
                     ),
-                    radius = size.width * 0.72f,
-                    center = Offset(size.width * 0.85f, size.height * 0.12f)
+                    radius = size.width * 0.78f,
+                    center = Offset(size.width * 0.86f, size.height * 0.08f)
                 )
+                // Upper-left deep azure ambient bloom
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(TealAccent.copy(alpha = 0.12f), Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height * 0.78f),
-                        radius = size.width * 0.68f
+                        colors = listOf(PrismIndigoOrb.copy(alpha = 0.12f), Color.Transparent),
+                        center = Offset(size.width * 0.14f, size.height * 0.28f),
+                        radius = size.width * 0.64f
                     ),
-                    radius = size.width * 0.68f,
-                    center = Offset(size.width * 0.15f, size.height * 0.78f)
+                    radius = size.width * 0.64f,
+                    center = Offset(size.width * 0.14f, size.height * 0.28f)
+                )
+                // Bottom-left glowing teal ambient orb
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(PrismMintOrb.copy(alpha = 0.17f), Color.Transparent),
+                        center = Offset(size.width * 0.20f, size.height * 0.84f),
+                        radius = size.width * 0.76f
+                    ),
+                    radius = size.width * 0.76f,
+                    center = Offset(size.width * 0.20f, size.height * 0.84f)
                 )
             },
         content = content
@@ -125,11 +146,20 @@ fun DarkLiquidGlassBackground(
 }
 
 @Composable
+fun IosLiquidGlassBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) = DarkLiquidGlassBackground(modifier = modifier, content = content)
+
+/**
+ * 20dp–28dp Dark Liquid Glass card with 1dp specular border, adjustable glass opacity, and inner glow.
+ */
+@Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 24.dp,
     accentBorder: Color? = null,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(18.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -139,27 +169,37 @@ fun LiquidGlassCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 0.985f else 1f,
+        targetValue = if (pressed && onClick != null) 0.982f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "card_scale"
+        label = "dark_glass_scale"
     )
+
+    val topAlpha = (opacity + 0.18f).coerceIn(0.24f, 0.92f)
+    val midAlpha = opacity.coerceIn(0.18f, 0.84f)
+    val botAlpha = (opacity + 0.08f).coerceIn(0.20f, 0.88f)
 
     val fillBrush = Brush.linearGradient(
         colors = listOf(
-            SurfaceElevated.copy(alpha = (opacity + 0.50f).coerceAtMost(0.92f)),
-            DeepCanvasBottom.copy(alpha = (opacity + 0.42f).coerceAtMost(0.88f))
+            Color(0xFF132A45).copy(alpha = topAlpha),
+            SurfaceElevated.copy(alpha = midAlpha),
+            DeepCanvasBottom.copy(alpha = botAlpha)
         )
     )
-    val borderBrush = if (accentBorder != null) {
+
+    val rimBrush = if (accentBorder != null) {
         Brush.linearGradient(
-            colors = listOf(accentBorder.copy(alpha = 0.7f), accentBorder.copy(alpha = 0.25f))
+            colors = listOf(
+                Color.White.copy(alpha = 0.28f),
+                accentBorder.copy(alpha = 0.58f),
+                Color.White.copy(alpha = 0.12f)
+            )
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
                 Color.White.copy(alpha = 0.28f),
-                SkyAccent.copy(alpha = 0.14f),
-                Color.White.copy(alpha = 0.08f)
+                SkyAccent.copy(alpha = 0.24f),
+                Color.White.copy(alpha = 0.10f)
             )
         )
     }
@@ -170,9 +210,15 @@ fun LiquidGlassCard(
                 scaleX = scale
                 scaleY = scale
             }
+            .shadow(
+                elevation = 12.dp,
+                shape = shape,
+                ambientColor = GlassShadowAmbient,
+                spotColor = (accentBorder ?: SkyAccent).copy(alpha = 0.18f)
+            )
             .clip(shape)
             .background(fillBrush, shape)
-            .border(width = 1.dp, brush = borderBrush, shape = shape)
+            .border(width = 1.dp, brush = rimBrush, shape = shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -186,6 +232,21 @@ fun LiquidGlassCard(
                 } else Modifier
             )
     ) {
+        // Specular top edge sheen
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.36f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,6 +256,9 @@ fun LiquidGlassCard(
     }
 }
 
+/**
+ * #38BDF8 -> #2DD4BF pill CTA button with dark high-contrast text and soft outer glow.
+ */
 @Composable
 fun CyanGlowButton(
     text: String,
@@ -205,11 +269,11 @@ fun CyanGlowButton(
     testTag: String? = null
 ) {
     val view = LocalView.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = CircleShape
     val brush = if (enabled) {
-        Brush.horizontalGradient(listOf(SkyAccent, TealAccent))
+        Brush.horizontalGradient(listOf(SkyAccent, CyanGlow))
     } else {
-        Brush.horizontalGradient(listOf(SkyAccent.copy(alpha = 0.35f), TealAccent.copy(alpha = 0.35f)))
+        Brush.horizontalGradient(listOf(SkyAccent.copy(alpha = 0.35f), CyanGlow.copy(alpha = 0.35f)))
     }
 
     Button(
@@ -223,16 +287,16 @@ fun CyanGlowButton(
             containerColor = Color.Transparent,
             contentColor = DarkOnAccent,
             disabledContainerColor = Color.Transparent,
-            disabledContentColor = DarkOnAccent.copy(alpha = 0.6f)
+            disabledContentColor = DarkOnAccent.copy(alpha = 0.65f)
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
-            .defaultMinSize(minHeight = 50.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .then(
                 if (enabled) {
                     Modifier.shadow(
-                        elevation = 14.dp,
+                        elevation = 16.dp,
                         shape = shape,
                         ambientColor = SkyAccent.copy(alpha = 0.45f),
                         spotColor = TealAccent.copy(alpha = 0.45f)
@@ -240,9 +304,10 @@ fun CyanGlowButton(
                 } else Modifier
             )
             .background(brush, shape)
+            .border(1.dp, Color.White.copy(alpha = 0.32f), shape)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -258,6 +323,7 @@ fun CyanGlowButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = DarkOnAccent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -275,6 +341,7 @@ fun GlassPillChip(
     testTag: String? = null
 ) {
     val view = LocalView.current
+    val opacity = LocalGlassOpacity.current
     val shape = CircleShape
     Surface(
         onClick = {
@@ -282,11 +349,16 @@ fun GlassPillChip(
             onClick()
         },
         shape = shape,
-        color = if (selected) accentColor.copy(alpha = 0.22f) else SurfaceElevated.copy(alpha = 0.55f),
+        color = if (selected) {
+            accentColor.copy(alpha = 0.22f)
+        } else {
+            SurfaceElevated.copy(alpha = (opacity + 0.14f).coerceIn(0.32f, 0.80f))
+        },
         border = BorderStroke(
             width = 1.dp,
-            color = if (selected) accentColor else Color.White.copy(alpha = 0.16f)
+            color = if (selected) accentColor.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.18f)
         ),
+        shadowElevation = if (selected) 6.dp else 1.dp,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
@@ -297,8 +369,10 @@ fun GlassPillChip(
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) accentColor else TextSecondary,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                ),
+                color = if (selected) accentColor else TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -326,10 +400,14 @@ fun GlassEmptyStateCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(66.dp)
                     .clip(CircleShape)
-                    .background(SkyAccent.copy(alpha = 0.14f))
-                    .border(1.dp, SkyAccent.copy(alpha = 0.38f), CircleShape),
+                    .background(
+                        Brush.linearGradient(
+                            listOf(SkyAccent.copy(alpha = 0.22f), TealAccent.copy(alpha = 0.18f))
+                        )
+                    )
+                    .border(1.dp, SkyAccent.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -366,20 +444,20 @@ fun GlassShimmerCard(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val alpha by transition.animateFloat(
         initialValue = 0.18f,
-        targetValue = 0.42f,
+        targetValue = 0.45f,
         animationSpec = infiniteRepeatable(
             animation = tween(850, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "shimmer_alpha"
     )
-    LiquidGlassCard(modifier = modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+    LiquidGlassCard(modifier = modifier.fillMaxWidth(), cornerRadius = 24.dp) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.55f)
                 .height(18.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = alpha))
+                .background(SkyAccent.copy(alpha = alpha * 0.45f))
         )
         Spacer(Modifier.height(10.dp))
         Box(
@@ -387,15 +465,15 @@ fun GlassShimmerCard(modifier: Modifier = Modifier) {
                 .fillMaxWidth(0.85f)
                 .height(14.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = alpha * 0.7f))
+                .background(Color.White.copy(alpha = alpha * 0.25f))
         )
         Spacer(Modifier.height(12.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(SkyAccent.copy(alpha = alpha * 0.45f))
+                .clip(CircleShape)
+                .background(TealAccent.copy(alpha = alpha * 0.30f))
         )
     }
 }
@@ -451,9 +529,9 @@ fun CelebrationParticlesOverlay(
                 modifier = Modifier
                     .padding(top = 64.dp, start = 24.dp, end = 24.dp)
                     .fillMaxWidth(),
-                cornerRadius = 20.dp,
+                cornerRadius = 24.dp,
                 accentBorder = TealAccent,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -489,7 +567,7 @@ fun ContactDeveloperCard(
     val view = LocalView.current
     LiquidGlassCard(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 24.dp,
+        cornerRadius = 26.dp,
         contentPadding = PaddingValues(18.dp)
     ) {
         Text(
@@ -500,7 +578,7 @@ fun ContactDeveloperCard(
             textAlign = TextAlign.Start
         )
         Spacer(Modifier.height(14.dp))
-        // Force LTR row so Left = WhatsApp (green glow) and Right = Instagram (pink/violet glow)
+        // Left = WhatsApp (green border/glow), Right = Instagram (pink/violet border/glow)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -514,9 +592,10 @@ fun ContactDeveloperCard(
                     },
                     shape = RoundedCornerShape(18.dp),
                     color = WhatsAppGreen.copy(alpha = 0.14f),
-                    border = BorderStroke(1.2.dp, WhatsAppGreen.copy(alpha = 0.65f)),
+                    border = BorderStroke(1.25.dp, WhatsAppGreen.copy(alpha = 0.65f)),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(66.dp)
                         .testTag("contact_whatsapp_button")
                 ) {
                     Column(
@@ -548,11 +627,12 @@ fun ContactDeveloperCard(
                     shape = RoundedCornerShape(18.dp),
                     color = InstagramPink.copy(alpha = 0.14f),
                     border = BorderStroke(
-                        1.2.dp,
+                        1.25.dp,
                         Brush.linearGradient(listOf(InstagramPink, InstagramViolet))
                     ),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(66.dp)
                         .testTag("contact_instagram_button")
                 ) {
                     Column(

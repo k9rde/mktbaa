@@ -104,7 +104,7 @@ fun AuthScreen(
                     modifier = Modifier
                         .size(96.dp)
                         .clip(RoundedCornerShape(26.dp))
-                        .border(1.5.dp, SkyAccent.copy(alpha = 0.6f), RoundedCornerShape(26.dp))
+                        .border(1.5.dp, SkyAccent.copy(alpha = 0.65f), RoundedCornerShape(26.dp))
                 )
 
                 Text(

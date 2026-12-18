@@ -173,7 +173,8 @@ class MktbaaViewModel(
                 shopRepository.createShop(name, phone, location, slugInput, logoUrl)
                     .onSuccess {
                         SoundHapticEngine.triggerSuccess(context = appContext)
-                        _celebrationBanner.value = "تم إنشاء مكتبتك وتوليد رابط QR الخاص بك!"
+                        _selectedTab.value = MainTab.QR_CODE
+                        _celebrationBanner.value = "تم إنشاء مكتبتك وتوليد الباركود بنجاح!"
                     }
                     .onFailure {
                         _statusMessage.value = it.localizedMessage ?: "فشل إنشاء المكتبة"
@@ -192,7 +193,8 @@ class MktbaaViewModel(
                 )
                 settingsStore.saveLocalShop(localShop)
                 SoundHapticEngine.triggerSuccess(context = appContext)
-                _celebrationBanner.value = "تم تجهيز مكتبتك بالوضع المحلي!"
+                _selectedTab.value = MainTab.QR_CODE
+                _celebrationBanner.value = "تم تجهيز مكتبتك وتوليد الباركود!"
             }
         }
     }
@@ -250,6 +252,7 @@ class MktbaaViewModel(
                 }
             } else {
                 val orderNum = shop.nextOrderNumber
+                val resolvedName = fileName.ifBlank { "ملخص_محاضرات.pdf" }
                 val newOrder = PrintOrder(
                     id = "ord_${UUID.randomUUID().toString().take(12)}",
                     shopId = shop.id,
@@ -257,9 +260,9 @@ class MktbaaViewModel(
                     orderNumber = orderNum,
                     customerName = customerName.ifBlank { "طالب جامعي" },
                     customerPhone = customerPhone.ifBlank { "07700000000" },
-                    fileName = fileName.ifBlank { "ملخص_محاضرات.pdf" },
+                    fileName = resolvedName,
                     fileUrl = "local://walkin",
-                    fileType = "pdf",
+                    fileType = ShopRepository.detectFileType(resolvedName),
                     fileSizeBytes = 420_000L,
                     pageCount = pageCount.toLong(),
                     colorMode = colorMode,

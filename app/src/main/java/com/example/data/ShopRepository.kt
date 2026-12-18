@@ -273,7 +273,7 @@ class ShopRepository(
                 "customerPhone" to cleanPhone,
                 "fileName" to cleanFile,
                 "fileUrl" to "local://walkin/$orderId",
-                "fileType" to "pdf",
+                "fileType" to detectFileType(cleanFile),
                 "fileSizeBytes" to 512000L,
                 "pageCount" to pageCount.coerceIn(1, 5000).toLong(),
                 "colorMode" to colorMode,
@@ -331,6 +331,18 @@ class ShopRepository(
                 .replace(Regex("-+"), "-")
                 .trim('-')
             return if (ascii.length >= 2) ascii.take(48) else "shop-${UUID.randomUUID().toString().take(6)}"
+        }
+
+        fun detectFileType(fileName: String): String {
+            val ext = fileName.substringAfterLast('.', "").lowercase()
+            return when (ext) {
+                "pdf" -> "pdf"
+                "doc", "docx", "rtf", "odt" -> "docx"
+                "xls", "xlsx", "csv", "ods" -> "excel"
+                "ppt", "pptx", "odp" -> "ppt"
+                "png", "jpg", "jpeg", "webp", "gif", "heic", "bmp" -> "image"
+                else -> "other"
+            }
         }
     }
 }

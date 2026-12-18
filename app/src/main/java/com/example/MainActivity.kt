@@ -1,7 +1,9 @@
 package com.example
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -110,7 +112,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
         CrashRecoveryHandler.install(this)
 
         setContent {
@@ -362,8 +367,12 @@ private fun ShopkeeperShell(
                                 }
 
                                 if (!isWide) {
+                                    val activeOrdersCount = (ordersState as? UiState.Success)?.data
+                                        ?.count { it.orderStatus != com.example.data.OrderStatus.PICKED_UP }
+                                        ?: 0
                                     FloatingGlassBottomBar(
                                         selectedTab = selectedTab,
+                                        pendingOrdersCount = activeOrdersCount,
                                         onSelectTab = viewModel::selectTab,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
@@ -377,7 +386,7 @@ private fun ShopkeeperShell(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .navigationBarsPadding()
-                                        .padding(bottom = if (isWide) 16.dp else 92.dp)
+                                        .padding(bottom = if (isWide) 16.dp else 94.dp)
                                 )
                             }
                         }
@@ -405,6 +414,7 @@ private fun ShopkeeperShell(
 @Composable
 private fun FloatingGlassBottomBar(
     selectedTab: MainTab,
+    pendingOrdersCount: Int,
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -413,15 +423,15 @@ private fun FloatingGlassBottomBar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = SurfaceElevated.copy(alpha = (opacity + 0.62f).coerceAtMost(0.94f)),
+        shape = RoundedCornerShape(34.dp),
+        color = SurfaceElevated.copy(alpha = (opacity + 0.36f).coerceIn(0.68f, 0.92f)),
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.28f), SkyAccent.copy(alpha = 0.22f))
+                listOf(Color.White.copy(alpha = 0.28f), SkyAccent.copy(alpha = 0.40f), Color.White.copy(alpha = 0.14f))
             )
         ),
-        shadowElevation = 16.dp
+        shadowElevation = 20.dp
     ) {
         Row(
             modifier = Modifier
@@ -437,7 +447,16 @@ private fun FloatingGlassBottomBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (selected && !isCenterQr) {
+                                Brush.verticalGradient(
+                                    listOf(SkyAccent.copy(alpha = 0.20f), TealAccent.copy(alpha = 0.10f))
+                                )
+                            } else {
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                            }
+                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = androidx.compose.material3.ripple(color = SkyAccent),
@@ -453,13 +472,17 @@ private fun FloatingGlassBottomBar(
                     if (isCenterQr) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (selected) Brush.linearGradient(listOf(SkyAccent, TealAccent))
-                                    else Brush.linearGradient(listOf(SkyAccent.copy(alpha = 0.22f), TealAccent.copy(alpha = 0.22f)))
+                                    else Brush.linearGradient(listOf(SkyAccent.copy(alpha = 0.20f), TealAccent.copy(alpha = 0.16f)))
                                 )
-                                .border(1.dp, SkyAccent.copy(alpha = 0.65f), CircleShape),
+                                .border(
+                                    1.dp,
+                                    if (selected) Color.White.copy(alpha = 0.45f) else SkyAccent.copy(alpha = 0.55f),
+                                    CircleShape
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -470,19 +493,28 @@ private fun FloatingGlassBottomBar(
                             )
                         }
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (selected) SkyAccent.copy(alpha = 0.18f) else Color.Transparent)
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = tab.title,
                                 tint = if (selected) SkyAccent else TextSecondary,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp).size(22.dp)
                             )
+                            if (tab == MainTab.ORDERS && pendingOrdersCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(SkyAccent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (pendingOrdersCount > 9) "9+" else "$pendingOrdersCount",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = DarkOnAccent
+                                    )
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(2.dp))
@@ -505,7 +537,7 @@ private fun GlassNavigationRail(
     onSelectTab: (MainTab) -> Unit
 ) {
     NavigationRail(
-        containerColor = DeepCanvasBottom.copy(alpha = 0.85f),
+        containerColor = SurfaceElevated.copy(alpha = 0.86f),
         contentColor = TextPrimary,
         modifier = Modifier.statusBarsPadding().navigationBarsPadding()
     ) {

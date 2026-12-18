@@ -68,16 +68,18 @@ import com.example.ui.components.GlassShimmerCard
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
-import com.example.ui.theme.DeepCanvasBottom
+import com.example.ui.theme.DialogSurfaceDark
 import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.StatusPickedUp
 import com.example.ui.theme.StatusPrinting
 import com.example.ui.theme.StatusReady
 import com.example.ui.theme.StatusReceived
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import androidx.compose.material.icons.rounded.Payments
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -338,14 +340,31 @@ private fun OrderGlassCard(
             }
 
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "${order.totalPrice.toInt()} د.ع",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontFeatureSettings = TabularNumFeature
-                    ),
-                    color = TealAccent
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(TealAccent.copy(alpha = 0.16f))
+                        .border(1.dp, TealAccent.copy(alpha = 0.45f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Payments,
+                        contentDescription = null,
+                        tint = TealAccent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${order.totalPrice.toInt()} د.ع",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = TabularNumFeature
+                        ),
+                        color = TealAccent
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = status.arabicLabel,
                     style = MaterialTheme.typography.labelMedium,
@@ -356,12 +375,14 @@ private fun OrderGlassCard(
 
         Spacer(Modifier.height(12.dp))
 
-        // File + Spec Chips
+        // File + Format Pill
+        val typeBadge = fileTypeLabel(order.fileType)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.05f))
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceElevated.copy(alpha = 0.65f))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -380,6 +401,20 @@ private fun OrderGlassCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(SkyAccent.copy(alpha = 0.18f))
+                    .border(1.dp, SkyAccent.copy(alpha = 0.45f), CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = typeBadge,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = SkyAccent
+                )
+            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -390,10 +425,10 @@ private fun OrderGlassCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SpecBadge("${order.pageCount} صفحة", Icons.Rounded.Description)
-            SpecBadge(if (order.isColor) "ملون" else "أبيض وأسود", Icons.Rounded.Palette)
+            SpecBadge(if (order.isColor) "ملون" else "عادي (أبيض/أسود)", Icons.Rounded.Palette)
             SpecBadge(if (order.isDuplex) "وجهين" else "وجه واحد", Icons.Rounded.ContentCopy)
             SpecBadge("${order.copies} نسخة", Icons.Rounded.Add)
-            if (order.binding) SpecBadge("مع تجليد", Icons.Rounded.Book)
+            if (order.binding) SpecBadge("مع غلاف تجليد", Icons.Rounded.Book)
         }
 
         if (!order.pageRange.isNullOrBlank() || !order.notes.isNullOrBlank()) {
@@ -421,7 +456,7 @@ private fun OrderGlassCard(
                         .weight(1f)
                         .height(5.dp)
                         .clip(CircleShape)
-                        .background(if (reached) accent else Color.White.copy(alpha = 0.14f))
+                        .background(if (reached) accent else SkyAccent.copy(alpha = 0.14f))
                 )
             }
         }
@@ -477,8 +512,9 @@ private fun OrderGlassCard(
 private fun SpecBadge(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .clip(CircleShape)
+            .background(SurfaceElevated.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -521,7 +557,7 @@ private fun AddWalkInOrderDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DeepCanvasBottom,
+        containerColor = DialogSurfaceDark,
         title = { Text("إضافة طلب طباعة جديد", color = TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -545,7 +581,12 @@ private fun AddWalkInOrderDialog(
                     Switch(
                         checked = isColor,
                         onCheckedChange = { isColor = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = DarkOnAccent, checkedTrackColor = SkyAccent)
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                            checkedTrackColor = SkyAccent,
+                            uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
+                            uncheckedTrackColor = SurfaceElevated
+                        )
                     )
                 }
                 Row(
@@ -557,7 +598,12 @@ private fun AddWalkInOrderDialog(
                     Switch(
                         checked = isDuplex,
                         onCheckedChange = { isDuplex = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = DarkOnAccent, checkedTrackColor = SkyAccent)
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                            checkedTrackColor = SkyAccent,
+                            uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
+                            uncheckedTrackColor = SurfaceElevated
+                        )
                     )
                 }
                 Row(
@@ -569,7 +615,12 @@ private fun AddWalkInOrderDialog(
                     Switch(
                         checked = binding,
                         onCheckedChange = { binding = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = DarkOnAccent, checkedTrackColor = TealAccent)
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                            checkedTrackColor = TealAccent,
+                            uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
+                            uncheckedTrackColor = SurfaceElevated
+                        )
                     )
                 }
                 GlassTextField(notes, { notes = it }, "ملاحظة (اختياري)")
@@ -611,4 +662,13 @@ private fun statusColor(status: OrderStatus): Color = when (status) {
     OrderStatus.PRINTING -> StatusPrinting
     OrderStatus.READY -> StatusReady
     OrderStatus.PICKED_UP -> StatusPickedUp
+}
+
+private fun fileTypeLabel(fileType: String): String = when (fileType.lowercase()) {
+    "pdf" -> "PDF"
+    "docx" -> "Word"
+    "excel" -> "Excel"
+    "ppt" -> "PowerPoint"
+    "image" -> "صورة"
+    else -> "ملف"
 }

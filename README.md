@@ -19,11 +19,11 @@
 
 | الميزة | الوصف |
 | :--- | :--- |
-| **دخول Google وإعداد المكتبة** | تسجيل دخول سريع عبر Credential Manager وتوليد رابط وباركود QR تلقائياً |
+| **دخول Google وإعداد المكتبة** | تسجيل دخول سريع عبر Credential Manager وتوليد رابط وباركود QR والانتقال إليه فورياً |
 | **شاشة الباركود والتصدير** | عرض الـ QR بحجم كبير وحفظه ومشاركته كصورة PNG أو ملصق PDF جاهز للتعليق |
 | **استقبال الطلبات لحظياً** | مزامنة فورية عبر Firestore مع تنبيه صوتي وتحديث الحالة بضغطة واحدة |
 | **الطباعة المزدوجة** | فصل طابعة الملون عن الأبيض وأسود والبحث عن طابعات Wi-Fi وUSB-OTG وطباعة تجريبية |
-| **صفحة الزبون (Web PWA)** | رفع PDF/Word/صور حتى 50MB، حساب السعر لحظياً، ورقم طلب مع تتبع حي |
+| **صفحة الزبون (Web PWA)** | رفع أي ملف (PDF / Word / Excel / PowerPoint / صور / أي ملف حتى 50MB)، خيارات ملون/عادي، وجه/وجهين، وتجليد مع أيقونة السعر النهائي اللحظي |
 | **تحديثات داخل التطبيق** | فحص وتحميل وتثبيت الإصدارات الجديدة مباشرة داخل التطبيق مع شريط تقدم حي |
 
 ---
@@ -32,8 +32,8 @@
 
 | لوحة الطلبات والباركود | إدارة الطابعات والأسعار | صفحة الزبون (Web PWA) |
 | :---: | :---: | :---: |
-| **تتبع حي وتنبيه فوري** | **فحص طابعات Wi-Fi وUSB** | **رفع الملف وحساب السعر لحظياً** |
-| واجهة Dark Liquid Glass مع تحكم حي بشفافية الزجاج | إحصائيات يومية وأسبوعية وشهرية بدقة الأرقام الثابتة | خلفية زرقاء، بطاقات بيضاء، وأزرار وردية بخط Cairo |
+| **تتبع حي وتنبيه فوري** | **فحص طابعات Wi-Fi وUSB** | **رفع أي ملف وحساب السعر لحظياً** |
+| واجهة Dark Liquid Glass ليليّة زجاجية مع تحكم حي بالشفافية | تسعير دقيق للورقة (عادي/ملون، وجه/وجهين) وسعر التجليد | بطاقات Dark Liquid Glass بخيارات كاملة وأيقونة السعر النهائي المرتبة |
 
 ---
 
@@ -52,17 +52,14 @@
    - فعّل **Firebase Storage** من لوحة Firebase Console ثم انشر قواعد التخزين: `firebase deploy --only storage`
    - فعّل **Cloud Functions** وانشر دوال الترقيم التلقائي والحذف التلقائي بعد 7 أيام: `cd functions && npm install && firebase deploy --only functions`
 2. **إعداد مفتاح التوقيع الدائم في GitHub Secrets (لمنع تعارض التثبيت):**
-   - أنشئ مفتاحاً دائماً مرة واحدة فقط:
+   - **الطريقة السريعة (سرّ واحد من متصفح الهاتف):** أضف `DEBUG_KEYSTORE_BASE64` في **GitHub Repository → Settings → Secrets and variables → Actions** لتوقيع التحديثات فوق النسخ المثبتة بسهولة.
+   - **أو للنشر على Google Play:** أنشئ مفتاحاً دائماً مرة واحدة فقط:
      ```bash
      keytool -genkeypair -v -keystore my-upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
      base64 -w 0 my-upload-key.jks
      ```
-   - أضف المتغيرات التالية في **GitHub Repository → Settings → Secrets and variables → Actions**:
-     - `KEYSTORE_BASE64`: ناتج `base64` للملف `my-upload-key.jks`
-     - `STORE_PASSWORD`: كلمة مرور الـ Keystore
-     - `KEY_ALIAS`: `upload`
-     - `KEY_PASSWORD`: كلمة مرور المفتاح
-     - `GOOGLE_SERVICES_JSON`: ناتج `base64 -w 0 app/google-services.json`
+     ثم أضف `KEYSTORE_BASE64`، `STORE_PASSWORD`، `KEY_ALIAS`، و`KEY_PASSWORD` في GitHub Secrets.
+   - **اختياري لربط Firebase عند الحاجة:** `GOOGLE_SERVICES_JSON` (ناتج `base64 -w 0 app/google-services.json`).
 
 ---
 

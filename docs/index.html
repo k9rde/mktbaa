@@ -12,60 +12,65 @@
     * { box-sizing: border-box; font-family: 'Cairo', system-ui, sans-serif; }
     body {
       margin: 0; min-height: 100vh; color: #F8FAFC;
-      background: radial-gradient(circle at 85% 12%, rgba(56,189,248,0.18), transparent 45%),
-                  radial-gradient(circle at 15% 82%, rgba(45,212,191,0.14), transparent 45%),
-                  linear-gradient(180deg, #050B16 0%, #091B2C 100%);
+      background:
+        radial-gradient(circle at 86% 10%, rgba(56, 189, 248, 0.20), transparent 44%),
+        radial-gradient(circle at 14% 26%, rgba(14, 165, 233, 0.14), transparent 42%),
+        radial-gradient(circle at 18% 85%, rgba(45, 212, 191, 0.18), transparent 44%),
+        linear-gradient(180deg, #050B16 0%, #071321 52%, #091B2C 100%);
+      background-attachment: fixed;
       display: flex; justify-content: center; padding: 28px 16px 48px;
     }
     .wrap { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 16px; }
     .glass-card {
-      background: rgba(13, 33, 54, 0.62);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      background: linear-gradient(165deg, rgba(19, 42, 69, 0.68) 0%, rgba(9, 27, 44, 0.56) 100%);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 26px; padding: 24px 20px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 18px 46px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     }
     .hero { text-align: center; }
     .app-icon {
       width: 92px; height: 92px; border-radius: 24px;
-      border: 1.5px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.25);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 14px 32px rgba(56, 189, 248, 0.28);
       margin-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 28px; font-weight: 800; color: #FFFFFF; }
-    .tagline { color: #CBD5E1; font-size: 15px; line-height: 1.7; margin: 10px 0 16px; }
+    h1 { margin: 0; font-size: 28px; font-weight: 800; color: #F8FAFC; }
+    .tagline { color: #CBD5E1; font-size: 15px; line-height: 1.7; margin: 10px 0 16px; font-weight: 600; }
     .pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
     .pill {
       background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.38);
+      border: 1px solid rgba(56, 189, 248, 0.42);
       color: #38BDF8; padding: 5px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 700;
+      font-size: 12px; font-weight: 800;
     }
     .cta-btn {
       display: flex; align-items: center; justify-content: center; gap: 10px;
       width: 100%; text-decoration: none;
       background: linear-gradient(135deg, #38BDF8 0%, #2DD4BF 100%);
-      color: #04101D; font-weight: 800; font-size: 16px;
-      padding: 15px 18px; border-radius: 18px;
-      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.35);
+      color: #031521; font-weight: 800; font-size: 16px;
+      padding: 15px 18px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.38);
     }
     .portal-link {
-      display: block; text-align: center; margin-top: 12px;
-      color: #2DD4BF; font-size: 13px; font-weight: 700; text-decoration: none;
+      display: block; text-align: center; margin-top: 14px;
+      color: #2DD4BF; font-size: 13px; font-weight: 800; text-decoration: none;
     }
-    .feature-card h3 { margin: 0 0 6px; font-size: 17px; color: #FFFFFF; }
+    .feature-card h3 { margin: 0 0 6px; font-size: 17px; color: #F8FAFC; }
     .feature-card p { margin: 0; font-size: 14px; color: #CBD5E1; line-height: 1.65; }
-    .footer { text-align: center; color: #94A3B8; font-size: 13px; }
-    .footer a { color: #38BDF8; text-decoration: none; font-weight: 700; }
+    .footer { text-align: center; color: #94A3B8; font-size: 13px; font-weight: 600; }
+    .footer a { color: #38BDF8; text-decoration: none; font-weight: 800; }
     .contact-title { color: #38BDF8; font-size: 15px; font-weight: 800; margin-bottom: 14px; text-align: right; }
     .contact-row { display: flex; justify-content: center; gap: 16px; direction: ltr; }
     .contact-btn {
-      width: 64px; height: 64px; border-radius: 18px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-decoration: none; color: #F8FAFC;
-      font-size: 11px; font-weight: 700; gap: 4px;
+      width: 66px; height: 66px; border-radius: 18px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-decoration: none;
+      font-size: 11px; font-weight: 800; gap: 4px;
     }
-    .wa-btn { background: rgba(37, 211, 102, 0.14); border: 1.2px solid rgba(37, 211, 102, 0.65); color: #25D366; }
-    .ig-btn { background: rgba(225, 48, 108, 0.14); border: 1.2px solid rgba(225, 48, 108, 0.65); color: #E1306C; }
+    .wa-btn { background: rgba(37, 211, 102, 0.14); border: 1.25px solid rgba(37, 211, 102, 0.65); color: #25D366; box-shadow: 0 6px 18px rgba(37, 211, 102, 0.18); }
+    .ig-btn { background: rgba(225, 48, 108, 0.14); border: 1.25px solid rgba(225, 48, 108, 0.65); color: #F472B6; box-shadow: 0 6px 18px rgba(225, 48, 108, 0.18); }
   </style>
 </head>
 <body>
@@ -73,11 +78,11 @@
     <div class="glass-card hero">
       <img src="assets/icon.png" alt="أيقونة تطبيق مكتبتي" class="app-icon" />
       <h1>مكتبتي</h1>
-      <p class="tagline">نظام متكامل لمكتبات الجامعات والمطابع: استقبل ملفات الطلاب عبر باركود QR بدون تثبيت، واطبعها فوراً مع تتبع حي للحالة.</p>
+      <p class="tagline">نظام متكامل لمكتبات الجامعات والمطابع: استقبل ملفات الطلاب (PDF، Word، Excel، PowerPoint، صور وأي ملف) عبر باركود QR بدون تثبيت، واطبعها فوراً مع تتبع حي للحالة.</p>
       <div class="pills">
         <span class="pill">120Hz Smooth</span>
         <span class="pill">Dark Liquid Glass</span>
-        <span class="pill">طباعة فورية</span>
+        <span class="pill">كل صيغ الملفات</span>
         <span class="pill">تحديث حي للزبائن</span>
       </div>
       <a href="mktbaa.apk" class="cta-btn">تحميل التطبيق للأندرويد (APK)</a>
@@ -85,13 +90,13 @@
     </div>
 
     <div class="glass-card feature-card">
-      <h3>باركود خاص بمكتبتك في ثوانٍ</h3>
+      <h3>باركود خاص بمكتبتك فور تسجيل الدخول</h3>
       <p>سجّل الدخول بحساب Google ليتم توليد رابط مباشر وملصق QR جاهز للتصدير كصورة PNG أو ملف PDF للتعليق على باب المكتبة.</p>
     </div>
 
     <div class="glass-card feature-card">
-      <h3>استقبال الطلبات والطباعة بضغطة</h3>
-      <p>وصول لحظي للطلبات مع تنبيه صوتي، وإمكانية ربط طابعة للألوان وأخرى للأبيض وأسود عبر Wi-Fi أو Bluetooth أو USB-OTG.</p>
+      <h3>تسعيرة دقيقة وحساب فوري للسعر النهائي</h3>
+      <p>حدد سعر الورقة الواحدة (عادي أو ملون، وجه أو وجهين) وسعر غلاف التجليد؛ يظهر للزبون السعر النهائي مرتباً فور اختيار المواصفات.</p>
     </div>
 
     <div class="glass-card feature-card">
