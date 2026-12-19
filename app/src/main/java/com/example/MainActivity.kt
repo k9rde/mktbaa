@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -31,11 +32,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -84,6 +86,7 @@ import com.example.ui.components.CrashRecoveryHandler
 import com.example.ui.components.CrashRecoveryScreen
 import com.example.ui.components.DarkLiquidGlassBackground
 import com.example.ui.components.GlassShimmerCard
+import com.example.ui.components.PersistentShopHeaderBar
 import com.example.ui.components.SoundHapticEngine
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.LiveUpdateModal
@@ -281,6 +284,12 @@ private fun ShopkeeperShell(
                 ShopSetupScreen(
                     isCreating = isCreatingShop,
                     errorMessage = shopSetupError,
+                    onBack = {
+                        if (!isGuestMode) {
+                            Firebase.auth.signOut()
+                        }
+                        onSignOut()
+                    },
                     onCreateShop = viewModel::createShop
                 )
             } else {
@@ -303,74 +312,86 @@ private fun ShopkeeperShell(
                                     .statusBarsPadding(),
                                 contentAlignment = Alignment.TopCenter
                             ) {
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .widthIn(max = 860.dp)
                                         .fillMaxSize()
                                 ) {
-                                    when (selectedTab) {
-                                        MainTab.ORDERS -> OrdersScreen(
-                                            shop = shop,
-                                            ordersState = ordersState,
-                                            isOnline = isOnline,
-                                            onAdvanceStatus = { order, next ->
-                                                viewModel.advanceOrderStatus(shop, order, next)
-                                            },
-                                            onPrintOrder = { order ->
-                                                viewModel.printOrder(order, shop.name)
-                                            },
-                                            onAddWalkInOrder = { name, phone, file, pages, color, duplex, copies, binding, notes ->
-                                                viewModel.createWalkInOrder(
-                                                    shop, name, phone, file, pages, color, duplex, copies, binding, notes
-                                                )
-                                            },
-                                            onResetOrders = {
-                                                viewModel.resetOrdersAndSequence(shop)
-                                            }
-                                        )
+                                    PersistentShopHeaderBar(
+                                        shop = shop,
+                                        isOnline = isOnline
+                                    )
 
-                                        MainTab.QR_CODE -> QrCodeScreen(
-                                            shop = shop,
-                                            onShowMessage = viewModel::showMessage
-                                        )
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                        when (selectedTab) {
+                                            MainTab.ORDERS -> OrdersScreen(
+                                                shop = shop,
+                                                ordersState = ordersState,
+                                                isOnline = isOnline,
+                                                onAdvanceStatus = { order, next ->
+                                                    viewModel.advanceOrderStatus(shop, order, next)
+                                                },
+                                                onPrintOrder = { order ->
+                                                    viewModel.printOrder(order, shop.name)
+                                                },
+                                                onAddWalkInOrder = { name, phone, file, pages, color, duplex, copies, binding, notes ->
+                                                    viewModel.createWalkInOrder(
+                                                        shop, name, phone, file, pages, color, duplex, copies, binding, notes
+                                                    )
+                                                },
+                                                onResetOrders = {
+                                                    viewModel.resetOrdersAndSequence(shop)
+                                                }
+                                            )
 
-                                        MainTab.PRINTERS -> PrinterScreen(
-                                            shop = shop,
-                                            preferences = prefs,
-                                            discoveredPrinters = discoveredPrinters,
-                                            isScanning = isScanningPrinters,
-                                            onStartScan = viewModel::scanForPrinters,
-                                            onStopScan = viewModel::stopPrinterScan,
-                                            onSetBwPrinter = viewModel::setBwPrinterName,
-                                            onSetColorPrinter = viewModel::setColorPrinterName,
-                                            onShowMessage = viewModel::showMessage
-                                        )
+                                            MainTab.QR_CODE -> QrCodeScreen(
+                                                shop = shop,
+                                                onShowMessage = viewModel::showMessage
+                                            )
 
-                                        MainTab.PRICING_STATS -> PricingStatsScreen(
-                                            shop = shop,
-                                            ordersState = ordersState,
-                                            onSaveSettings = { hours, accepting, bwS, bwD, cS, cD, bind ->
-                                                viewModel.updatePricingAndShopSettings(
-                                                    shop, hours, accepting, bwS, bwD, cS, cD, bind
-                                                )
-                                            }
-                                        )
+                                            MainTab.PRINTERS -> PrinterScreen(
+                                                shop = shop,
+                                                preferences = prefs,
+                                                discoveredPrinters = discoveredPrinters,
+                                                isScanning = isScanningPrinters,
+                                                onStartScan = viewModel::scanForPrinters,
+                                                onStopScan = viewModel::stopPrinterScan,
+                                                onSetBwPrinter = viewModel::setBwPrinterName,
+                                                onSetColorPrinter = viewModel::setColorPrinterName,
+                                                onSavePrinterSettings = viewModel::setPrinterSettings,
+                                                onShowMessage = viewModel::showMessage
+                                            )
 
-                                        MainTab.SETTINGS -> SettingsScreen(
-                                            preferences = prefs,
-                                            isGuestMode = isGuestMode,
-                                            userEmail = userEmail,
-                                            onGlassOpacityChange = viewModel::setGlassOpacity,
-                                            onSoundToggle = viewModel::setSoundEnabled,
-                                            onHapticsToggle = viewModel::setHapticsEnabled,
-                                            onAutoUpdateToggle = viewModel::setAutoCheckUpdates,
-                                            onOrderAlertsToggle = viewModel::setOrderAlertsEnabled,
-                                            onCheckUpdates = { viewModel.checkForUpdates(silentIfUpToDate = false) },
-                                            onLinkGoogleSuccess = onLinkGoogleSuccess,
-                                            onSignOut = onSignOut,
-                                            onResetLocalData = viewModel::resetLocalData,
-                                            onShowMessage = viewModel::showMessage
-                                        )
+                                            MainTab.PRICING_STATS -> PricingStatsScreen(
+                                                shop = shop,
+                                                ordersState = ordersState,
+                                                onSaveSettings = { hours, accepting, bwS, bwD, cS, cD, bind ->
+                                                    viewModel.updatePricingAndShopSettings(
+                                                        shop, hours, accepting, bwS, bwD, cS, cD, bind
+                                                    )
+                                                }
+                                            )
+
+                                            MainTab.SETTINGS -> SettingsScreen(
+                                                shop = shop,
+                                                preferences = prefs,
+                                                isGuestMode = isGuestMode,
+                                                userEmail = userEmail,
+                                                onSaveShopProfile = { name, phone, location, logoUrl ->
+                                                    viewModel.updateShopProfile(shop, name, phone, location, logoUrl)
+                                                },
+                                                onGlassOpacityChange = viewModel::setGlassOpacity,
+                                                onSoundToggle = viewModel::setSoundEnabled,
+                                                onHapticsToggle = viewModel::setHapticsEnabled,
+                                                onAutoUpdateToggle = viewModel::setAutoCheckUpdates,
+                                                onOrderAlertsToggle = viewModel::setOrderAlertsEnabled,
+                                                onCheckUpdates = { viewModel.checkForUpdates(silentIfUpToDate = false) },
+                                                onLinkGoogleSuccess = onLinkGoogleSuccess,
+                                                onSignOut = onSignOut,
+                                                onResetLocalData = viewModel::resetLocalData,
+                                                onShowMessage = viewModel::showMessage
+                                            )
+                                        }
                                     }
                                 }
 
@@ -429,109 +450,126 @@ private fun FloatingGlassBottomBar(
     val opacity = LocalGlassOpacity.current
     val view = LocalView.current
 
-    Surface(
+    Box(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(34.dp),
-        color = SurfaceElevated.copy(alpha = (opacity + 0.36f).coerceIn(0.68f, 0.92f)),
-        border = BorderStroke(
-            1.dp,
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.28f), SkyAccent.copy(alpha = 0.40f), Color.White.copy(alpha = 0.14f))
-            )
-        ),
-        shadowElevation = 20.dp
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(36.dp),
+            color = Color(0xFF0A1A2B).copy(alpha = (opacity + 0.42f).coerceIn(0.76f, 0.94f)),
+            border = BorderStroke(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.14f),
+                        SkyAccent.copy(alpha = 0.28f),
+                        Color.White.copy(alpha = 0.14f)
+                    )
+                )
+            ),
+            shadowElevation = 22.dp
         ) {
-            MainTab.entries.forEach { tab ->
-                val selected = selectedTab == tab
-                val icon = tabIcon(tab)
-                val isCenterQr = tab == MainTab.QR_CODE
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            if (selected && !isCenterQr) {
-                                Brush.verticalGradient(
-                                    listOf(SkyAccent.copy(alpha = 0.20f), TealAccent.copy(alpha = 0.10f))
-                                )
-                            } else {
-                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = androidx.compose.material3.ripple(color = SkyAccent),
-                            onClick = {
-                                SoundHapticEngine.triggerClick(view)
-                                onSelectTab(tab)
-                            }
-                        )
-                        .padding(vertical = 6.dp)
-                        .testTag("nav_tab_${tab.name.lowercase()}"),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (isCenterQr) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (selected) Brush.linearGradient(listOf(SkyAccent, TealAccent))
-                                    else Brush.linearGradient(listOf(SkyAccent.copy(alpha = 0.20f), TealAccent.copy(alpha = 0.16f)))
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) Color.White.copy(alpha = 0.45f) else SkyAccent.copy(alpha = 0.55f),
-                                    CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.title,
-                                tint = if (selected) DarkOnAccent else SkyAccent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    } else {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.title,
-                                tint = if (selected) SkyAccent else TextSecondary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp).size(22.dp)
-                            )
-                            if (tab == MainTab.ORDERS && pendingOrdersCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(SkyAccent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (pendingOrdersCount > 9) "9+" else "$pendingOrdersCount",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = DarkOnAccent
-                                    )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MainTab.entries.forEach { tab ->
+                    val selected = selectedTab == tab
+                    val isCenterOrders = tab == MainTab.ORDERS
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = androidx.compose.material3.ripple(color = SkyAccent),
+                                onClick = {
+                                    SoundHapticEngine.triggerClick(view)
+                                    onSelectTab(tab)
                                 }
-                            }
+                            )
+                            .padding(vertical = 4.dp)
+                            .testTag("nav_tab_${tab.name.lowercase()}"),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (isCenterOrders) {
+                            Spacer(Modifier.height(30.dp))
+                        } else {
+                            Icon(
+                                imageVector = tabIcon(tab),
+                                contentDescription = tab.title,
+                                tint = if (selected) SkyAccent else TextSecondary.copy(alpha = 0.78f),
+                                modifier = Modifier.size(23.dp)
+                            )
                         }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = tab.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) SkyAccent else TextSecondary.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Spacer(Modifier.height(2.dp))
+                }
+            }
+        }
+
+        // Elevated center circular glowing button for Orders (matching screenshots)
+        val ordersSelected = selectedTab == MainTab.ORDERS
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-18).dp)
+                .size(58.dp)
+                .shadow(
+                    elevation = 20.dp,
+                    shape = CircleShape,
+                    ambientColor = SkyAccent.copy(alpha = 0.58f),
+                    spotColor = TealAccent.copy(alpha = 0.62f)
+                )
+                .clip(CircleShape)
+                .background(
+                    if (ordersSelected) Brush.verticalGradient(listOf(SkyAccent, TealAccent))
+                    else Brush.verticalGradient(listOf(SkyAccent.copy(alpha = 0.85f), TealAccent.copy(alpha = 0.85f)))
+                )
+                .border(2.dp, Color.White.copy(alpha = 0.58f), CircleShape)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = androidx.compose.material3.ripple(color = DarkOnAccent),
+                    onClick = {
+                        SoundHapticEngine.triggerPop(view)
+                        onSelectTab(MainTab.ORDERS)
+                    }
+                )
+                .testTag("nav_tab_orders_center"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Assignment,
+                contentDescription = MainTab.ORDERS.title,
+                tint = DarkOnAccent,
+                modifier = Modifier.size(26.dp)
+            )
+            if (pendingOrdersCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-6).dp, y = 6.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(DeepCanvasBottom)
+                        .border(1.dp, SkyAccent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = tab.title,
+                        text = if (pendingOrdersCount > 9) "9+" else "$pendingOrdersCount",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) SkyAccent else TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = SkyAccent
                     )
                 }
             }
@@ -569,9 +607,10 @@ private fun GlassNavigationRail(
 }
 
 private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
-    MainTab.ORDERS -> Icons.Rounded.ReceiptLong
     MainTab.QR_CODE -> Icons.Rounded.QrCode2
     MainTab.PRINTERS -> Icons.Rounded.Print
-    MainTab.PRICING_STATS -> Icons.Rounded.Analytics
+    MainTab.ORDERS -> Icons.Rounded.Assignment
+    MainTab.PRICING_STATS -> Icons.Rounded.BarChart
     MainTab.SETTINGS -> Icons.Rounded.Settings
 }
+

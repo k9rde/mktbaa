@@ -38,6 +38,7 @@ data class Shop(
     val name: String = "",
     val phone: String = "",
     val location: String = "",
+    val currency: String = "د.ع",
     val logoUrl: String? = null,
     val workingHours: String = "08:00 ص - 06:00 م",
     val acceptingOrders: Boolean = true,

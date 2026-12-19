@@ -21,8 +21,10 @@ data class AppPreferences(
     val hapticsEnabled: Boolean = true,
     val autoCheckUpdates: Boolean = true,
     val orderAlertsEnabled: Boolean = true,
-    val bwPrinterName: String = "طابعة المتجر الافتراضية (أبيض وأسود)",
-    val colorPrinterName: String = "طابعة الألوان الافتراضية",
+    val bwPrinterName: String = "طابعة أبيض وأسود الأساسية",
+    val bwPrinterNotes: String = "A4 / ليزر سريع / وجه ووجهين",
+    val colorPrinterName: String = "طابعة الألوان",
+    val colorPrinterNotes: String = "A4 / دقة عالية للتقارير والعروض",
     val guestMode: Boolean = false
 )
 
@@ -34,7 +36,9 @@ class AppSettingsStore(private val context: Context) {
         val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val ORDER_ALERTS_ENABLED = booleanPreferencesKey("order_alerts_enabled")
         val BW_PRINTER_NAME = stringPreferencesKey("bw_printer_name")
+        val BW_PRINTER_NOTES = stringPreferencesKey("bw_printer_notes")
         val COLOR_PRINTER_NAME = stringPreferencesKey("color_printer_name")
+        val COLOR_PRINTER_NOTES = stringPreferencesKey("color_printer_notes")
         val GUEST_MODE = booleanPreferencesKey("guest_mode")
         val LOCAL_SHOP_JSON = stringPreferencesKey("local_shop_json")
         val LOCAL_ORDERS_JSON = stringPreferencesKey("local_orders_json")
@@ -47,8 +51,10 @@ class AppSettingsStore(private val context: Context) {
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
             orderAlertsEnabled = prefs[Keys.ORDER_ALERTS_ENABLED] ?: true,
-            bwPrinterName = prefs[Keys.BW_PRINTER_NAME] ?: "طابعة المتجر الافتراضية (أبيض وأسود)",
-            colorPrinterName = prefs[Keys.COLOR_PRINTER_NAME] ?: "طابعة الألوان الافتراضية",
+            bwPrinterName = prefs[Keys.BW_PRINTER_NAME] ?: "طابعة أبيض وأسود الأساسية",
+            bwPrinterNotes = prefs[Keys.BW_PRINTER_NOTES] ?: "A4 / ليزر سريع / وجه ووجهين",
+            colorPrinterName = prefs[Keys.COLOR_PRINTER_NAME] ?: "طابعة الألوان",
+            colorPrinterNotes = prefs[Keys.COLOR_PRINTER_NOTES] ?: "A4 / دقة عالية للتقارير والعروض",
             guestMode = prefs[Keys.GUEST_MODE] ?: false
         )
     }
@@ -89,6 +95,15 @@ class AppSettingsStore(private val context: Context) {
         context.dataStore.edit { it[Keys.COLOR_PRINTER_NAME] = name }
     }
 
+    suspend fun setPrinterSettings(bwName: String, bwNotes: String, colorName: String, colorNotes: String) {
+        context.dataStore.edit {
+            it[Keys.BW_PRINTER_NAME] = bwName
+            it[Keys.BW_PRINTER_NOTES] = bwNotes
+            it[Keys.COLOR_PRINTER_NAME] = colorName
+            it[Keys.COLOR_PRINTER_NOTES] = colorNotes
+        }
+    }
+
     suspend fun setGuestMode(enabled: Boolean) {
         context.dataStore.edit { it[Keys.GUEST_MODE] = enabled }
     }
@@ -115,6 +130,7 @@ class AppSettingsStore(private val context: Context) {
         put("name", shop.name)
         put("phone", shop.phone)
         put("location", shop.location)
+        put("currency", shop.currency)
         put("logoUrl", shop.logoUrl ?: "")
         put("workingHours", shop.workingHours)
         put("acceptingOrders", shop.acceptingOrders)
@@ -135,6 +151,7 @@ class AppSettingsStore(private val context: Context) {
             name = obj.optString("name", "مكتبتي"),
             phone = obj.optString("phone", ""),
             location = obj.optString("location", ""),
+            currency = obj.optString("currency", "د.ع"),
             logoUrl = obj.optString("logoUrl", "").takeIf { it.isNotBlank() },
             workingHours = obj.optString("workingHours", "08:00 ص - 06:00 م"),
             acceptingOrders = obj.optBoolean("acceptingOrders", true),

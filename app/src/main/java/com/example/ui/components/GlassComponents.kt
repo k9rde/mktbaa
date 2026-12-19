@@ -71,9 +71,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.Shop
 import com.example.ui.theme.CyanGlow
+import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DeepCanvasBottom
 import com.example.ui.theme.DeepCanvasMid
@@ -402,31 +411,27 @@ fun GlassEmptyStateCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(66.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(SkyAccent.copy(alpha = 0.22f), TealAccent.copy(alpha = 0.18f))
-                        )
-                    )
-                    .border(1.dp, SkyAccent.copy(alpha = 0.55f), CircleShape),
+                    .size(74.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF0E2A42).copy(alpha = 0.85f))
+                    .border(1.dp, SkyAccent.copy(alpha = 0.28f), RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = SkyAccent,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(34.dp)
                 )
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
@@ -434,9 +439,197 @@ fun GlassEmptyStateCard(
                 textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(22.dp))
                 CyanGlowButton(text = actionLabel, onClick = onAction)
             }
+        }
+    }
+}
+
+@Composable
+fun ShopLogoThumbnail(
+    logoUrl: String?,
+    size: Dp = 44.dp,
+    cornerRadius: Dp = 13.dp,
+    modifier: Modifier = Modifier
+) {
+    val decodedBitmap = remember(logoUrl) {
+        if (!logoUrl.isNullOrBlank() && logoUrl.startsWith("data:image")) {
+            try {
+                val base64 = logoUrl.substringAfter("base64,", "")
+                if (base64.isNotEmpty()) {
+                    val bytes = Base64.decode(base64, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                } else null
+            } catch (_: Exception) {
+                null
+            }
+        } else null
+    }
+
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                ambientColor = SkyAccent.copy(alpha = 0.30f),
+                spotColor = TealAccent.copy(alpha = 0.35f)
+            )
+            .clip(shape)
+            .background(Color(0xFF0A2033))
+            .border(1.dp, SkyAccent.copy(alpha = 0.42f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (decodedBitmap != null) {
+            Image(
+                bitmap = decodedBitmap,
+                contentDescription = "شعار المكتبة",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.tabaa_icon_foreground_1797598208647),
+                contentDescription = "شعار مكتبتي",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+fun PersistentShopHeaderBar(
+    shop: Shop,
+    isOnline: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val opacity = LocalGlassOpacity.current
+    val shape = RoundedCornerShape(22.dp)
+    val statusLine = when {
+        !isOnline -> "غير متصل • محفوظ محلياً"
+        shop.acceptingOrders -> "مفتوح • مزامنة سحابية"
+        else -> "مغلق مؤقتاً • مزامنة سحابية"
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        Color(0xFF081728).copy(alpha = (opacity + 0.36f).coerceIn(0.60f, 0.90f)),
+                        Color(0xFF0B1F33).copy(alpha = (opacity + 0.32f).coerceIn(0.56f, 0.88f))
+                    )
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShopLogoThumbnail(logoUrl = shop.logoUrl, size = 44.dp, cornerRadius = 13.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = shop.name,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = statusLine,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (!isOnline) Color(0xFFFBBF24) else if (shop.acceptingOrders) TextSecondary else DangerCoral,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun LabeledGlassInput(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String = "",
+    labelIcon: ImageVector? = null,
+    labelIconTint: Color = SkyAccent,
+    required: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
+    ltrText: Boolean = false,
+    testTag: String? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+        ) {
+            if (labelIcon != null) {
+                Icon(
+                    imageVector = labelIcon,
+                    contentDescription = null,
+                    tint = labelIconTint,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = TextPrimary
+            )
+            if (required) {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "*",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = DangerCoral
+                )
+            }
+        }
+        val fieldContent: @Composable () -> Unit = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        color = TextSecondary.copy(alpha = 0.55f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                singleLine = singleLine,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF061322).copy(alpha = 0.90f),
+                    unfocusedContainerColor = Color(0xFF061322).copy(alpha = 0.72f),
+                    focusedBorderColor = SkyAccent.copy(alpha = 0.85f),
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary,
+                    cursorColor = SkyAccent
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            )
+        }
+        if (ltrText) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                fieldContent()
+            }
+        } else {
+            fieldContent()
         }
     }
 }
@@ -572,96 +765,115 @@ fun ContactDeveloperCard(
         cornerRadius = 26.dp,
         contentPadding = PaddingValues(18.dp)
     ) {
-        Text(
-            text = "للتواصل مع المطور",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = SkyAccent,
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Start
-        )
-        Spacer(Modifier.height(14.dp))
-        // Left = WhatsApp (green border/glow), Right = Instagram (pink/violet border/glow)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "للتواصل مع المطور",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = SkyAccent
+            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = "k9rde",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextSecondary.copy(alpha = 0.72f)
+                )
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        // Left = WhatsApp (Play Store style), Right = Instagram (Play Store style)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Surface(
-                    onClick = {
-                        SoundHapticEngine.triggerPop(view)
-                        onOpenWhatsApp()
-                    },
-                    shape = RoundedCornerShape(20.dp),
-                    color = WhatsAppGreen.copy(alpha = 0.14f),
-                    border = BorderStroke(1.25.dp, WhatsAppGreen.copy(alpha = 0.65f)),
-                    shadowElevation = 8.dp,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .size(width = 76.dp, height = 78.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable {
+                            SoundHapticEngine.triggerPop(view)
+                            onOpenWhatsApp()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("contact_whatsapp_button")
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize().padding(6.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_whatsapp_store),
-                            contentDescription = "تواصل عبر واتساب",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "WhatsApp",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextPrimary,
-                            maxLines = 1
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_whatsapp_store),
+                        contentDescription = "تواصل عبر واتساب",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .shadow(
+                                elevation = 12.dp,
+                                shape = RoundedCornerShape(18.dp),
+                                ambientColor = WhatsAppGreen.copy(alpha = 0.45f),
+                                spotColor = WhatsAppGreen.copy(alpha = 0.45f)
+                            )
+                            .clip(RoundedCornerShape(18.dp))
+                            .border(1.dp, WhatsAppGreen.copy(alpha = 0.50f), RoundedCornerShape(18.dp))
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "WhatsApp",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = WhatsAppGreen,
+                        maxLines = 1
+                    )
                 }
-                Spacer(Modifier.width(18.dp))
-                Surface(
-                    onClick = {
-                        SoundHapticEngine.triggerPop(view)
-                        onOpenInstagram()
-                    },
-                    shape = RoundedCornerShape(20.dp),
-                    color = InstagramPink.copy(alpha = 0.14f),
-                    border = BorderStroke(
-                        1.25.dp,
-                        Brush.linearGradient(listOf(InstagramPink, InstagramViolet))
-                    ),
-                    shadowElevation = 8.dp,
+                Spacer(Modifier.width(22.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .size(width = 76.dp, height = 78.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable {
+                            SoundHapticEngine.triggerPop(view)
+                            onOpenInstagram()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("contact_instagram_button")
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize().padding(6.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_instagram_store),
-                            contentDescription = "تواصل عبر انستغرام",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Instagram",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextPrimary,
-                            maxLines = 1
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_instagram_store),
+                        contentDescription = "تواصل عبر انستغرام",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .shadow(
+                                elevation = 12.dp,
+                                shape = RoundedCornerShape(18.dp),
+                                ambientColor = InstagramPink.copy(alpha = 0.45f),
+                                spotColor = InstagramViolet.copy(alpha = 0.45f)
+                            )
+                            .clip(RoundedCornerShape(18.dp))
+                            .border(
+                                1.dp,
+                                Brush.linearGradient(listOf(InstagramPink.copy(alpha = 0.6f), InstagramViolet.copy(alpha = 0.6f))),
+                                RoundedCornerShape(18.dp)
+                            )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Instagram",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = InstagramPink,
+                        maxLines = 1
+                    )
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "+9647746088000 • @0nusn",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
+

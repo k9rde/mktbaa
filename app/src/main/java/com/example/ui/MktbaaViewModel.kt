@@ -1,10 +1,14 @@
 package com.example.ui
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.Uri
+import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppPreferences
@@ -39,15 +43,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Date
 import java.util.UUID
 
 enum class MainTab(val title: String) {
-    ORDERS("الطلبات"),
     QR_CODE("الباركود"),
     PRINTERS("الطابعات"),
-    PRICING_STATS("الأسعار والإحصاء"),
+    ORDERS("الطلبات"),
+    PRICING_STATS("الأسعار"),
     SETTINGS("الإعدادات")
 }
 
@@ -190,13 +195,13 @@ class MktbaaViewModel(
         _celebrationBanner.value = null
     }
 
-    fun createShop(name: String, phone: String, location: String, slugInput: String, logoUrl: String?) {
+    fun createShop(name: String, phone: String, location: String, currency: String, slugInput: String, logoUrl: String?) {
         if (_isCreatingShop.value) return
         _isCreatingShop.value = true
         _shopSetupError.value = null
         viewModelScope.launch {
             if (!isGuestMode && shopRepository != null) {
-                shopRepository.createShop(name, phone, location, slugInput, logoUrl)
+                shopRepository.createShop(name, phone, location, currency, slugInput, logoUrl)
                     .onSuccess { createdShop ->
                         _justCreatedShop.value = createdShop
                         _isCreatingShop.value = false
@@ -220,7 +225,14 @@ class MktbaaViewModel(
                     name = name.trim().ifBlank { "مكتبتي" },
                     phone = phone.trim().ifBlank { "07700000000" },
                     location = location.trim().ifBlank { "الحرم الجامعي" },
+                    currency = currency.trim().ifBlank { "د.ع" },
                     logoUrl = logoUrl?.takeIf { it.isNotBlank() },
+                    workingHours = "يومياً 8:00 ص – 6:00 م",
+                    priceBwSingle = 100.0,
+                    priceBwDouble = 150.0,
+                    priceColorSingle = 250.0,
+                    priceColorDouble = 400.0,
+                    priceBinding = 1000.0,
                     nextOrderNumber = 1L
                 )
                 settingsStore.saveLocalShop(localShop)
@@ -229,6 +241,40 @@ class MktbaaViewModel(
                 SoundHapticEngine.triggerSuccess(context = appContext)
                 _selectedTab.value = MainTab.QR_CODE
                 _celebrationBanner.value = "تم تجهيز مكتبتك وتوليد الباركود!"
+            }
+        }
+    }
+
+    fun updateShopProfile(
+        shop: Shop,
+        name: String,
+        phone: String,
+        location: String,
+        logoUrl: String?,
+        currency: String = shop.currency
+    ) {
+        viewModelScope.launch {
+            if (!isGuestMode && shopRepository != null) {
+                shopRepository.updateShopProfile(shop, name, phone, location, logoUrl, currency)
+                    .onSuccess {
+                        SoundHapticEngine.triggerSuccess(context = appContext)
+                        _statusMessage.value = "تم حفظ بيانات المكتبة بنجاح"
+                    }
+                    .onFailure {
+                        _statusMessage.value = it.localizedMessage ?: "تعذر حفظ بيانات المكتبة"
+                    }
+            } else {
+                settingsStore.saveLocalShop(
+                    shop.copy(
+                        name = name.trim().ifBlank { shop.name },
+                        phone = phone.trim().ifBlank { shop.phone },
+                        location = location.trim().ifBlank { shop.location },
+                        currency = currency.trim().ifBlank { shop.currency },
+                        logoUrl = logoUrl?.takeIf { it.isNotBlank() } ?: shop.logoUrl
+                    )
+                )
+                SoundHapticEngine.triggerSuccess(context = appContext)
+                _statusMessage.value = "تم حفظ بيانات المكتبة محلياً"
             }
         }
     }
@@ -407,6 +453,12 @@ class MktbaaViewModel(
     fun setOrderAlertsEnabled(enabled: Boolean) = viewModelScope.launch { settingsStore.setOrderAlertsEnabled(enabled) }
     fun setBwPrinterName(name: String) = viewModelScope.launch { settingsStore.setBwPrinterName(name) }
     fun setColorPrinterName(name: String) = viewModelScope.launch { settingsStore.setColorPrinterName(name) }
+    fun setPrinterSettings(bwName: String, bwNotes: String, colorName: String, colorNotes: String) =
+        viewModelScope.launch {
+            settingsStore.setPrinterSettings(bwName.trim(), bwNotes.trim(), colorName.trim(), colorNotes.trim())
+            SoundHapticEngine.triggerSuccess(context = appContext)
+            _statusMessage.value = "تم حفظ إعدادات الطابعات بنجاح"
+        }
 
     fun checkForUpdates(silentIfUpToDate: Boolean = false) {
         viewModelScope.launch {
@@ -518,4 +570,24 @@ class MktbaaViewModel(
             }
         }
     }
+
+    companion object {
+        fun compressLogoToDataUrl(context: Context, uri: Uri): String? = try {
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            val original = input.use { BitmapFactory.decodeStream(it) } ?: return null
+            val maxDim = 160
+            val ratio = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height, 1f)
+            val targetW = (original.width * ratio).toInt().coerceAtLeast(1)
+            val targetH = (original.height * ratio).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(original, targetW, targetH, true)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
+            val bytes = out.toByteArray()
+            if (bytes.size > 85_000) null
+            else "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } catch (_: Exception) {
+            null
+        }
+    }
 }
+

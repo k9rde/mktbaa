@@ -1,9 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -73,8 +76,10 @@ import com.example.ui.components.CyanGlowButton
 import com.example.ui.components.GlassEmptyStateCard
 import com.example.ui.components.GlassPillChip
 import com.example.ui.components.GlassShimmerCard
+import com.example.ui.components.LabeledGlassInput
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.SoundHapticEngine
+import com.example.ui.theme.CyanGlow
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DialogSurfaceDark
@@ -118,137 +123,124 @@ fun OrdersScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     val view = LocalView.current
 
+    val allOrders = (ordersState as? UiState.Success)?.data.orEmpty()
+    val countsByStatus = remember(allOrders) {
+        OrderStatus.entries.associateWith { st -> allOrders.count { it.orderStatus == st } }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top Shop Banner
-        LiquidGlassCard(
+        // Heading Row: Title + Live Connected Badge (matching Screenshot 1)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            cornerRadius = 24.dp,
-            contentPadding = PaddingValues(16.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Text(
+                text = "الطلبات",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary
+            )
+            val badgeColor = if (isOnline) TealAccent else StatusPrinting
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(badgeColor.copy(alpha = 0.14f))
+                    .border(1.dp, badgeColor.copy(alpha = 0.48f), CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = shop.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(if (shop.acceptingOrders) TealAccent else DangerCoral)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (shop.acceptingOrders) "يستقبل • التالي #${shop.nextOrderNumber}" else "متوقف مؤقتاً",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TabularNumFeature),
-                            color = if (shop.acceptingOrders) TealAccent else DangerCoral,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = {
-                            SoundHapticEngine.triggerClick(view)
-                            showResetDialog = true
-                        },
-                        shape = CircleShape,
-                        color = DangerCoral.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, DangerCoral.copy(alpha = 0.48f)),
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("reset_orders_button")
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.RestartAlt,
-                                contentDescription = "تصفير الطلبات وإعادة التسلسل",
-                                tint = DangerCoral,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    GlassPillChip(
-                        text = "+ طلب",
-                        selected = true,
-                        onClick = { showAddDialog = true },
-                        accentColor = TealAccent,
-                        testTag = "add_walkin_order_button"
-                    )
-                }
+                Icon(
+                    imageVector = if (isOnline) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
+                    contentDescription = null,
+                    tint = badgeColor,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isOnline) "متصل لحظياً" else "غير متصل",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = badgeColor
+                )
             }
+        }
 
-            AnimatedVisibility(visible = !isOnline) {
+        // Actions Row: "+ طلب" glowing pill + "تصفير" dark glass pill
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CyanGlowButton(
+                text = "+ طلب",
+                onClick = { showAddDialog = true },
+                testTag = "add_walkin_order_button"
+            )
+            Surface(
+                onClick = {
+                    SoundHapticEngine.triggerClick(view)
+                    showResetDialog = true
+                },
+                shape = CircleShape,
+                color = Color(0xFF0E2034).copy(alpha = 0.82f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 50.dp)
+                    .testTag("reset_orders_button")
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(StatusPrinting.copy(alpha = 0.16f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.WifiOff,
-                        contentDescription = null,
-                        tint = StatusPrinting,
-                        modifier = Modifier.size(16.dp)
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = "تصفير الطلبات",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(19.dp)
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "وضع عدم الاتصال — ستتزامن التعديلات فور عودة الإنترنت",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = StatusPrinting
+                        text = "تصفير",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary
                     )
                 }
             }
         }
 
-        // Glass-Pill Filter Bar
+        Spacer(Modifier.height(8.dp))
+
+        // Horizontal Filter Pills with Live Counts
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            GlassPillChip(
-                text = "الكل",
+            CountFilterPill(
+                label = "الكل",
+                count = allOrders.size,
                 selected = selectedFilter == null,
                 onClick = { selectedFilter = null },
                 testTag = "filter_all"
             )
             OrderStatus.entries.forEach { status ->
-                GlassPillChip(
-                    text = status.arabicLabel,
+                CountFilterPill(
+                    label = status.arabicLabel,
+                    count = countsByStatus[status] ?: 0,
                     selected = selectedFilter == status,
                     onClick = { selectedFilter = status },
-                    accentColor = statusColor(status),
                     testTag = "filter_${status.wireValue}"
                 )
             }
         }
 
-        // Orders List
+        // Orders List or Exact Empty State Card
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { isRefreshing = false },
@@ -257,7 +249,7 @@ fun OrdersScreen(
             when (ordersState) {
                 UiState.Loading -> {
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 116.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(3) { GlassShimmerCard() }
@@ -278,23 +270,24 @@ fun OrdersScreen(
                         else ordersState.data.filter { it.orderStatus == selectedFilter }
                     }
                     if (filtered.isEmpty()) {
-                        Box(modifier = Modifier.padding(16.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             GlassEmptyStateCard(
                                 icon = Icons.Rounded.Print,
-                                title = "لا توجد طلبات حالياً",
-                                subtitle = "عندما يمسح الطالب باركود المكتبة ويرسل ملفه سيظهر الطلب هنا فوراً مع إشعار صوتي.",
-                                actionLabel = "إضافة طلب تجريبي / يدوي",
+                                title = "لا توجد طلبات حتى الآن",
+                                subtitle = "شارك باركود المكتبة مع الطلاب لاستقبال الطلبات لحظياً، أو أضف طلباً حضورياً يدوياً.",
+                                actionLabel = "+ إضافة أول طلب حضوري",
                                 onAction = { showAddDialog = true }
                             )
                         }
                     } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 116.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(filtered, key = { it.id }) { order ->
                                 OrderGlassCard(
                                     order = order,
+                                    currency = shop.currency,
                                     onAdvance = { next -> onAdvanceStatus(order, next) },
                                     onPrint = { onPrintOrder(order) }
                                 )
@@ -321,12 +314,7 @@ fun OrdersScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             containerColor = DialogSurfaceDark,
-            title = {
-                Text(
-                    text = "تصفير الطلبات والتسلسل؟",
-                    color = TextPrimary
-                )
-            },
+            title = { Text("تصفير الطلبات والتسلسل؟", color = TextPrimary) },
             text = {
                 Text(
                     text = "سيتم حذف جميع الطلبات الحالية وإرجاع تسلسل الطلبات إلى #1. يمكنك استخدام هذا الإجراء في أي وقت لبدء يوم أو دفعة جديدة.",
@@ -367,8 +355,70 @@ fun OrdersScreen(
 }
 
 @Composable
+private fun CountFilterPill(
+    label: String,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    val view = LocalView.current
+    val shape = CircleShape
+    val modifier = if (selected) {
+        Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                ambientColor = SkyAccent.copy(alpha = 0.40f),
+                spotColor = TealAccent.copy(alpha = 0.40f)
+            )
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(SkyAccent, CyanGlow)), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
+    } else {
+        Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(shape)
+            .background(Color(0xFF0A1A2B).copy(alpha = 0.80f), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+    }
+
+    Row(
+        modifier = modifier
+            .clickable {
+                SoundHapticEngine.triggerClick(view)
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+            ),
+            color = if (selected) DarkOnAccent else TextPrimary,
+            maxLines = 1
+        )
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = TabularNumFeature
+            ),
+            color = if (selected) DarkOnAccent.copy(alpha = 0.88f) else SkyAccent,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun OrderGlassCard(
     order: PrintOrder,
+    currency: String,
     onAdvance: (OrderStatus) -> Unit,
     onPrint: () -> Unit
 ) {
@@ -386,7 +436,6 @@ private fun OrderGlassCard(
         cornerRadius = 24.dp,
         accentBorder = accent
     ) {
-        // Header Row: Order Number + Status Badge + Price
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -447,7 +496,7 @@ private fun OrderGlassCard(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "${order.totalPrice.toInt()} د.ع",
+                        text = "${order.totalPrice.toInt()} $currency",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = TabularNumFeature
@@ -466,7 +515,6 @@ private fun OrderGlassCard(
 
         Spacer(Modifier.height(12.dp))
 
-        // File + Format Pill
         val typeBadge = fileTypeLabel(order.fileType)
         Row(
             modifier = Modifier
@@ -535,7 +583,6 @@ private fun OrderGlassCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        // 4-step progress strip
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -652,16 +699,12 @@ private fun AddWalkInOrderDialog(
         title = { Text("إضافة طلب طباعة جديد", color = TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassTextField(customerName, { customerName = it }, "اسم الطالب", "أحمد محمد")
-                GlassTextField(customerPhone, { customerPhone = it }, "رقم الهاتف", "07701234567", keyboardType = KeyboardType.Phone)
-                GlassTextField(fileName, { fileName = it }, "اسم الملف")
+                LabeledGlassInput("اسم الطالب", customerName, { customerName = it }, "أحمد محمد")
+                LabeledGlassInput("رقم الهاتف", customerPhone, { customerPhone = it }, "07701234567", keyboardType = KeyboardType.Phone, ltrText = true)
+                LabeledGlassInput("اسم الملف", fileName, { fileName = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        GlassTextField(pagesText, { pagesText = it.filter(Char::isDigit) }, "الصفحات", keyboardType = KeyboardType.Number)
-                    }
-                    Box(Modifier.weight(1f)) {
-                        GlassTextField(copiesText, { copiesText = it.filter(Char::isDigit) }, "النسخ", keyboardType = KeyboardType.Number)
-                    }
+                    LabeledGlassInput("الصفحات", pagesText, { pagesText = it.filter(Char::isDigit) }, keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+                    LabeledGlassInput("النسخ", copiesText, { copiesText = it.filter(Char::isDigit) }, keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -714,9 +757,9 @@ private fun AddWalkInOrderDialog(
                         )
                     )
                 }
-                GlassTextField(notes, { notes = it }, "ملاحظة (اختياري)")
+                LabeledGlassInput("ملاحظة (اختياري)", notes, { notes = it })
                 Text(
-                    text = "السعر المحسوب: ${price.toInt()} د.ع",
+                    text = "السعر المحسوب: ${price.toInt()} ${shop.currency}",
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TabularNumFeature),
                     color = TealAccent
                 )

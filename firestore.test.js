@@ -343,4 +343,51 @@ test("Shop owner can atomically create shop and shop_slugs in a single WriteBatc
   await assertFails(hijackBatch.commit());
 });
 
+test("Shop owner can save currency and compressed base64 logoUrl and edit shop profile", async () => {
+  const dbA = testEnv.authenticatedContext(OWNER_A).firestore();
+  const now = new Date(Date.now() - 2000);
+  const sampleDataUrl = "data:image/jpeg;base64," + "A".repeat(4000);
 
+  const batch = dbA.batch();
+  batch.set(
+    dbA.collection("shops").doc(SHOP_A),
+    validShopPayload(OWNER_A, SLUG_A, { currency: "د.ع", logoUrl: sampleDataUrl, createdAt: now, updatedAt: now })
+  );
+  batch.set(dbA.collection("shop_slugs").doc(SLUG_A), {
+    shopId: SHOP_A,
+    ownerId: OWNER_A,
+    slug: SLUG_A,
+    name: "مكتبة النور الجامعية",
+    location: "كلية الهندسة - الطابق الأرضي",
+    currency: "د.ع",
+    logoUrl: sampleDataUrl,
+    workingHours: "08:00 ص - 06:00 م",
+    acceptingOrders: true,
+    priceBwSingle: 50,
+    priceBwDouble: 75,
+    priceColorSingle: 150,
+    priceColorDouble: 250,
+    priceBinding: 1000,
+    nextOrderNumber: 1,
+    updatedAt: now,
+  });
+  await assertSucceeds(batch.commit());
+
+  await assertSucceeds(
+    dbA.collection("shops").doc(SHOP_A).update({
+      name: "مكتبة البركة",
+      phone: "07746088000",
+      location: "قرب كلية الهندسة",
+      currency: "$",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertSucceeds(
+    dbA.collection("shop_slugs").doc(SLUG_A).update({
+      name: "مكتبة البركة",
+      location: "قرب كلية الهندسة",
+      currency: "$",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+});

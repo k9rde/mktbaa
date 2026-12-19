@@ -41,7 +41,8 @@ service cloud.firestore {
              data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
              data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 25 &&
              data.location is string && data.location.size() >= 1 && data.location.size() <= 150 &&
-             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             (!('currency' in data) || (data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10)) &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 120000)) &&
              data.workingHours is string && data.workingHours.size() >= 1 && data.workingHours.size() <= 100 &&
              data.acceptingOrders is bool &&
              isValidPrice(data.priceBwSingle) &&
@@ -60,7 +61,8 @@ service cloud.firestore {
              isValidSlug(data.slug) &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
              data.location is string && data.location.size() >= 1 && data.location.size() <= 150 &&
-             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             (!('currency' in data) || (data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10)) &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 120000)) &&
              data.workingHours is string && data.workingHours.size() >= 1 && data.workingHours.size() <= 100 &&
              data.acceptingOrders is bool &&
              isValidPrice(data.priceBwSingle) &&
@@ -120,7 +122,7 @@ service cloud.firestore {
                          'nextOrderNumber', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'ownerId', 'slug', 'name', 'phone', 'location', 'logoUrl',
+                         'ownerId', 'slug', 'name', 'phone', 'location', 'currency', 'logoUrl',
                          'workingHours', 'acceptingOrders',
                          'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
                          'nextOrderNumber', 'createdAt', 'updatedAt'
@@ -137,7 +139,7 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedAt <= request.time &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'slug', 'name', 'phone', 'location', 'logoUrl',
+                         'slug', 'name', 'phone', 'location', 'currency', 'logoUrl',
                          'workingHours', 'acceptingOrders',
                          'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
                          'nextOrderNumber', 'updatedAt'
@@ -240,7 +242,7 @@ service cloud.firestore {
                          'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'shopId', 'ownerId', 'slug', 'name', 'location', 'logoUrl',
+                         'shopId', 'ownerId', 'slug', 'name', 'location', 'currency', 'logoUrl',
                          'workingHours', 'acceptingOrders',
                          'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
                          'nextOrderNumber', 'updatedAt'
@@ -261,7 +263,7 @@ service cloud.firestore {
                            isSignedIn() &&
                            existing().ownerId == request.auth.uid &&
                            incoming().diff(existing()).affectedKeys().hasOnly([
-                             'name', 'location', 'logoUrl', 'workingHours', 'acceptingOrders',
+                             'name', 'location', 'currency', 'logoUrl', 'workingHours', 'acceptingOrders',
                              'priceBwSingle', 'priceBwDouble', 'priceColorSingle', 'priceColorDouble', 'priceBinding',
                              'nextOrderNumber', 'updatedAt'
                            ])

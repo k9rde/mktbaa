@@ -90,12 +90,14 @@ class ShopRepository(
         name: String,
         phone: String,
         location: String,
+        currency: String,
         slugInput: String,
         logoUrl: String?
     ): Result<Shop> {
         val cleanName = name.trim().take(80)
         val cleanPhone = phone.trim().take(25)
         val cleanLocation = location.trim().take(150)
+        val cleanCurrency = currency.trim().ifBlank { "د.ع" }.take(10)
         val baseSlug = sanitizeSlug(slugInput.ifBlank { cleanName })
         var path = "shops"
         return try {
@@ -134,19 +136,22 @@ class ShopRepository(
             val shopRef = db.collection("shops").document(shopId)
             val slugRef = db.collection("shop_slugs").document(slug)
 
+            val cleanLogo = logoUrl?.trim()?.takeIf { it.isNotBlank() }?.take(120000)
+
             val shopPayload = mapOf(
                 "ownerId" to uid,
                 "slug" to slug,
                 "name" to cleanName,
                 "phone" to cleanPhone,
                 "location" to cleanLocation,
-                "logoUrl" to logoUrl?.trim()?.takeIf { it.isNotBlank() }?.take(500),
-                "workingHours" to "08:00 ص - 06:00 م",
+                "currency" to cleanCurrency,
+                "logoUrl" to cleanLogo,
+                "workingHours" to "يومياً 8:00 ص – 6:00 م",
                 "acceptingOrders" to true,
-                "priceBwSingle" to 50.0,
-                "priceBwDouble" to 75.0,
-                "priceColorSingle" to 150.0,
-                "priceColorDouble" to 250.0,
+                "priceBwSingle" to 100.0,
+                "priceBwDouble" to 150.0,
+                "priceColorSingle" to 250.0,
+                "priceColorDouble" to 400.0,
                 "priceBinding" to 1000.0,
                 "nextOrderNumber" to 1L,
                 "createdAt" to FieldValue.serverTimestamp(),
@@ -159,13 +164,14 @@ class ShopRepository(
                 "slug" to slug,
                 "name" to cleanName,
                 "location" to cleanLocation,
-                "logoUrl" to logoUrl?.trim()?.takeIf { it.isNotBlank() }?.take(500),
-                "workingHours" to "08:00 ص - 06:00 م",
+                "currency" to cleanCurrency,
+                "logoUrl" to cleanLogo,
+                "workingHours" to "يومياً 8:00 ص – 6:00 م",
                 "acceptingOrders" to true,
-                "priceBwSingle" to 50.0,
-                "priceBwDouble" to 75.0,
-                "priceColorSingle" to 150.0,
-                "priceColorDouble" to 250.0,
+                "priceBwSingle" to 100.0,
+                "priceBwDouble" to 150.0,
+                "priceColorSingle" to 250.0,
+                "priceColorDouble" to 400.0,
                 "priceBinding" to 1000.0,
                 "nextOrderNumber" to 1L,
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -184,7 +190,14 @@ class ShopRepository(
                     name = cleanName,
                     phone = cleanPhone,
                     location = cleanLocation,
-                    logoUrl = logoUrl?.takeIf { it.isNotBlank() },
+                    currency = cleanCurrency,
+                    logoUrl = cleanLogo,
+                    workingHours = "يومياً 8:00 ص – 6:00 م",
+                    priceBwSingle = 100.0,
+                    priceBwDouble = 150.0,
+                    priceColorSingle = 250.0,
+                    priceColorDouble = 400.0,
+                    priceBinding = 1000.0,
                     nextOrderNumber = 1L
                 )
             )
@@ -228,6 +241,60 @@ class ShopRepository(
             val batch = db.batch()
             batch.update(shopRef, shopUpdates)
             batch.update(slugRef, shopUpdates)
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateShopProfile(
+        shop: Shop,
+        name: String,
+        phone: String,
+        location: String,
+        logoUrl: String?,
+        currency: String = shop.currency
+    ): Result<Unit> {
+        val path = "shops/${shop.id}"
+        return try {
+            val uid = requireUserId()
+            check(uid == shop.ownerId) { "غير مصرح بالتعديل" }
+            val cleanName = name.trim().take(80)
+            val cleanPhone = phone.trim().take(25)
+            val cleanLocation = location.trim().take(150)
+            val cleanCurrency = currency.trim().ifBlank { "د.ع" }.take(10)
+            val cleanLogo = logoUrl?.trim()?.takeIf { it.isNotBlank() }?.take(120000)
+            require(cleanName.isNotEmpty()) { "يرجى إدخال اسم المكتبة" }
+            require(cleanPhone.length >= 5) { "يرجى إدخال رقم هاتف صحيح" }
+            require(cleanLocation.isNotEmpty()) { "يرجى إدخال موقع المكتبة" }
+
+            val shopUpdates = mutableMapOf<String, Any>(
+                "name" to cleanName,
+                "phone" to cleanPhone,
+                "location" to cleanLocation,
+                "currency" to cleanCurrency,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            val slugUpdates = mutableMapOf<String, Any>(
+                "name" to cleanName,
+                "location" to cleanLocation,
+                "currency" to cleanCurrency,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (cleanLogo != null) {
+                shopUpdates["logoUrl"] = cleanLogo
+                slugUpdates["logoUrl"] = cleanLogo
+            }
+
+            val shopRef = db.collection("shops").document(shop.id)
+            val slugRef = db.collection("shop_slugs").document(shop.slug)
+            val batch = db.batch()
+            batch.update(shopRef, shopUpdates)
+            batch.update(slugRef, slugUpdates)
             batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {

@@ -7,29 +7,47 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Logout
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,11 +61,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -55,13 +78,15 @@ import androidx.credentials.CredentialManager
 import com.example.BuildConfig
 import com.example.data.AppPreferences
 import com.example.data.AuthManager
+import com.example.data.Shop
+import com.example.ui.MktbaaViewModel
 import com.example.ui.components.ContactDeveloperCard
 import com.example.ui.components.CyanGlowButton
-import com.example.ui.components.GlassPillChip
+import com.example.ui.components.LabeledGlassInput
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.ShopLogoThumbnail
 import com.example.ui.components.SoundHapticEngine
 import com.example.ui.theme.DangerCoral
-import com.example.ui.theme.DarkOnAccent
 import com.example.ui.theme.DialogSurfaceDark
 import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.SurfaceElevated
@@ -73,9 +98,11 @@ import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
+    shop: Shop,
     preferences: AppPreferences,
     isGuestMode: Boolean,
     userEmail: String?,
+    onSaveShopProfile: (name: String, phone: String, location: String, logoUrl: String?) -> Unit,
     onGlassOpacityChange: (Float) -> Unit,
     onSoundToggle: (Boolean) -> Unit,
     onHapticsToggle: (Boolean) -> Unit,
@@ -92,8 +119,28 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    var shopName by remember(shop.name) { mutableStateOf(shop.name) }
+    var shopPhone by remember(shop.phone) { mutableStateOf(shop.phone) }
+    var shopLocation by remember(shop.location) { mutableStateOf(shop.location) }
+    var shopLogoUrl by remember(shop.logoUrl) { mutableStateOf(shop.logoUrl) }
+    var logoError by remember { mutableStateOf<String?>(null) }
+
     var showPrivacySheet by remember { mutableStateOf(false) }
     var showPermissionGuide by remember { mutableStateOf(false) }
+
+    val logoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val encoded = MktbaaViewModel.compressLogoToDataUrl(context, uri)
+            if (encoded != null) {
+                shopLogoUrl = encoded
+                logoError = null
+            } else {
+                logoError = "تعذر ضغط الصورة، اختر صورة أصغر"
+            }
+        }
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -110,64 +157,175 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Updates & Version Control
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp, accentBorder = SkyAccent) {
+        // Heading matching Screenshot 6
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "التحديثات والإصدار",
-                style = MaterialTheme.typography.titleLarge,
+                text = "الإعدادات",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary
             )
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("الإصدار المثبت حالياً", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TabularNumFeature),
-                        color = TealAccent
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            SettingsSwitchRow(
-                title = "التحقق التلقائي من التحديثات",
-                subtitle = "فحص الإصدارات الجديدة عند فتح التطبيق",
-                checked = preferences.autoCheckUpdates,
-                onCheckedChange = onAutoUpdateToggle
-            )
-            Spacer(Modifier.height(12.dp))
-            CyanGlowButton(
-                text = "التحقق من التحديثات",
-                icon = Icons.Rounded.SystemUpdate,
-                onClick = onCheckUpdates,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "check_updates_button"
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "خصّص بيانات مكتبتك والمظهر الزجاجي والأصوات والحساب",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
             )
         }
 
-        // 2. Appearance & Live Glass Opacity Slider
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
-            Text(
-                text = "المظهر والتحكم بالزجاج",
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary
+        // Card 1: Edit Shop Profile (Screenshot 6)
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 26.dp,
+            contentPadding = PaddingValues(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Storefront,
+                    contentDescription = null,
+                    tint = SkyAccent,
+                    modifier = Modifier.size(21.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "تعديل بيانات المكتبة",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            LabeledGlassInput(
+                label = "اسم المكتبة",
+                value = shopName,
+                onValueChange = { shopName = it },
+                testTag = "settings_shop_name_input"
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
+            LabeledGlassInput(
+                label = "رقم الهاتف",
+                value = shopPhone,
+                onValueChange = { shopPhone = it },
+                keyboardType = KeyboardType.Phone,
+                ltrText = true,
+                testTag = "settings_shop_phone_input"
+            )
+            Spacer(Modifier.height(12.dp))
+            LabeledGlassInput(
+                label = "الموقع داخل الجامعة",
+                value = shopLocation,
+                onValueChange = { shopLocation = it },
+                testTag = "settings_shop_location_input"
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "صورة المحل أو شعار المكتبة (اختياري)",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = TextPrimary,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF061322).copy(alpha = 0.56f))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShopLogoThumbnail(logoUrl = shopLogoUrl, size = 56.dp, cornerRadius = 15.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        onClick = {
+                            SoundHapticEngine.triggerClick(view)
+                            logoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF102438),
+                        border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("settings_pick_logo_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Upload,
+                                contentDescription = null,
+                                tint = SkyAccent,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "رفع صورة للمكتبة أو الشعار",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = TextPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = logoError ?: "تُضغط الصورة تلقائياً بجودة عالية لتظهر بسرعة في صفحة الزبائن",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (logoError != null) DangerCoral else TextSecondary
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                CyanGlowButton(
+                    text = "حفظ بيانات المكتبة",
+                    onClick = { onSaveShopProfile(shopName, shopPhone, shopLocation, shopLogoUrl) },
+                    testTag = "save_shop_profile_button"
+                )
+            }
+        }
+
+        // Card 2: Appearance & Live Glass Opacity Slider
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = null,
+                    tint = SkyAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "المظهر والتحكم بشفافية الزجاج",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("شفافية البطاقات الزجاجية", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                Text(
+                    text = "شفافية البطاقات الزجاجية",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
                 Text(
                     text = "${(preferences.glassOpacity * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = TabularNumFeature),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TabularNumFeature
+                    ),
                     color = SkyAccent
                 )
             }
@@ -179,40 +337,34 @@ fun SettingsScreen(
                 },
                 valueRange = 0.20f..0.85f,
                 colors = SliderDefaults.colors(
-                    thumbColor = androidx.compose.ui.graphics.Color(0xFFE0F7FF).copy(alpha = 0.92f),
-                    activeTrackColor = SkyAccent,
-                    inactiveTrackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
+                    thumbColor = Color(0xFFE0F7FF),
+                    activeTrackColor = TealAccent,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.16f)
                 ),
                 modifier = Modifier.testTag("glass_opacity_slider")
             )
         }
 
-        // 3. Sound, Haptics, Notifications & Account
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
-            Text(
-                text = "التحكم والتنبيهات والحساب",
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary
-            )
-            Spacer(Modifier.height(10.dp))
-
-            SettingsSwitchRow(
+        // Card 3: Sound, Order Alert, and Haptics Toggles
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(18.dp)
+        ) {
+            SettingsIconSwitchRow(
+                icon = Icons.Rounded.VolumeUp,
+                iconTint = TealAccent,
                 title = "المؤثرات الصوتية التفاعلية",
-                subtitle = "صوت زجاجي ناعم عند الأزرار والطلبات الجديدة",
+                subtitle = "أصوات النقر والنجاح الخفيفة",
                 checked = preferences.soundEnabled,
                 onCheckedChange = onSoundToggle
             )
-            Spacer(Modifier.height(8.dp))
-            SettingsSwitchRow(
-                title = "الاهتزاز التفاعلي (Haptics)",
-                subtitle = "استجابة لمسية دقيقة عند التفاعل",
-                checked = preferences.hapticsEnabled,
-                onCheckedChange = onHapticsToggle
-            )
-            Spacer(Modifier.height(8.dp))
-            SettingsSwitchRow(
-                title = "تنبيه وصول طلب جديد",
-                subtitle = "رنين وإشعار فوري عند إرسال الطالب لملفه",
+            Spacer(Modifier.height(14.dp))
+            SettingsIconSwitchRow(
+                icon = Icons.Rounded.NotificationsNone,
+                iconTint = SkyAccent,
+                title = "تنبيه صوتي عند وصول طلب جديد",
+                subtitle = "يُطلق رنيناً فورياً لحظة استلام ملف جديد",
                 checked = preferences.orderAlertsEnabled,
                 onCheckedChange = { enabled ->
                     if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -227,8 +379,23 @@ fun SettingsScreen(
                     }
                 }
             )
-
             Spacer(Modifier.height(14.dp))
+            SettingsIconSwitchRow(
+                icon = Icons.Rounded.Vibration,
+                iconTint = TealAccent,
+                title = "الاهتزاز الخفيف (Haptics)",
+                subtitle = "استجابة لمسية على الأجهزة الداعمة",
+                checked = preferences.hapticsEnabled,
+                onCheckedChange = onHapticsToggle
+            )
+        }
+
+        // Card 4: Google Account Card
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(18.dp)
+        ) {
             if (isGuestMode) {
                 CyanGlowButton(
                     text = "ربط حساب Google والمزامنة السحابية",
@@ -249,67 +416,207 @@ fun SettingsScreen(
                     testTag = "link_google_button"
                 )
             } else {
-                Text(
-                    text = "الحساب المرتبط: ${userEmail ?: "حساب Google"}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TealAccent
-                )
-                Spacer(Modifier.height(8.dp))
-                GlassPillChip(
-                    text = "تسجيل الخروج",
-                    selected = false,
-                    onClick = {
-                        AuthManager.signOut(credentialManager, scope, onSignOutComplete = onSignOut)
-                    },
-                    accentColor = DangerCoral,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    testTag = "sign_out_button"
-                )
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonOutline,
+                        contentDescription = null,
+                        tint = SkyAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "حساب Google مرتبط",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = TextPrimary
+                        )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = userEmail ?: "Google Account",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Surface(
+                        onClick = {
+                            SoundHapticEngine.triggerClick(view)
+                            AuthManager.signOut(credentialManager, scope, onSignOutComplete = onSignOut)
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFF102235),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("sign_out_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Logout,
+                                contentDescription = null,
+                                tint = DangerCoral,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "تسجيل الخروج",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = TextPrimary
+                            )
+                        }
+                    }
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
-            GlassPillChip(
-                text = "مسح البيانات المحلية",
-                selected = false,
-                onClick = onResetLocalData,
-                accentColor = DangerCoral,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "reset_local_data_button"
-            )
         }
 
-        // 4. Privacy Policy (Google Play Ready)
+        // Card 5: Clear Local Data (Red-tinted glass pill — NO Export JSON button!)
+        Surface(
+            onClick = {
+                SoundHapticEngine.triggerClick(view)
+                onResetLocalData()
+            },
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF2B1220).copy(alpha = 0.85f),
+            border = BorderStroke(1.dp, DangerCoral.copy(alpha = 0.42f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .testTag("reset_local_data_button")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = null,
+                    tint = Color(0xFFFFB4C2),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "مسح البيانات المحلية",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFFFB4C2)
+                )
+            }
+        }
+
+        // Card 6: Privacy Policy Row
         LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 24.dp,
+            cornerRadius = 22.dp,
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
             onClick = { showPrivacySheet = true }
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.material3.Icon(
-                    imageVector = Icons.Rounded.PrivacyTip,
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
                     contentDescription = null,
-                    tint = TealAccent
+                    tint = TealAccent,
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "سياسة الخصوصية",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "بياناتك محمية ومشفرة ولا تُباع أو تُشارك مع أي طرف ثالث",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "سياسة الخصوصية وحذف الملفات التلقائي",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "عرض",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = SkyAccent,
+                    modifier = Modifier
+                        .clickable { showPrivacySheet = true }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
             }
         }
 
-        // 5. Bottom Contact Developer Card (EXACT Section 2)
+        // Card 7: Live App Update Check (keeps in-app updater accessible & consistent)
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 22.dp,
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "التحديثات والإصدار",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary
+                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TabularNumFeature),
+                            color = TealAccent
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        SoundHapticEngine.triggerPop(view)
+                        onCheckUpdates()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = SkyAccent.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("check_updates_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = SkyAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "تحقق الآن",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = SkyAccent
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingsIconSwitchRow(
+                icon = Icons.Rounded.SystemUpdate,
+                iconTint = SkyAccent,
+                title = "فحص تلقائي للتحديثات",
+                subtitle = "التحقق عند تشغيل التطبيق",
+                checked = preferences.autoCheckUpdates,
+                onCheckedChange = onAutoUpdateToggle
+            )
+        }
+
+        // Card 8: Bottom Contact Developer Card (EXACT Screenshot 6 + Section 2)
         ContactDeveloperCard(
             onOpenWhatsApp = {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000")))
@@ -387,7 +694,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSwitchRow(
+private fun SettingsIconSwitchRow(
+    icon: ImageVector,
+    iconTint: Color,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -398,17 +707,37 @@ private fun SettingsSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        Row(
+            modifier = Modifier.weight(1f).padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(21.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextPrimary
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = androidx.compose.ui.graphics.Color(0xFFE0F7FF).copy(alpha = 0.92f),
+                checkedThumbColor = Color(0xFFE0F7FF),
                 checkedTrackColor = TealAccent,
-                uncheckedThumbColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f),
+                uncheckedThumbColor = Color.White.copy(alpha = 0.78f),
                 uncheckedTrackColor = SurfaceElevated
             )
         )
