@@ -247,8 +247,8 @@ service cloud.firestore {
                        ]) &&
                        isValidShopSlug(incoming()) &&
                        incoming().updatedAt <= request.time &&
-                       exists(/databases/$(database)/documents/shops/$(incoming().shopId)) &&
-                       get(/databases/$(database)/documents/shops/$(incoming().shopId)).data.ownerId == request.auth.uid;
+                       existsAfter(/databases/$(database)/documents/shops/$(incoming().shopId)) &&
+                       getAfter(/databases/$(database)/documents/shops/$(incoming().shopId)).data.ownerId == request.auth.uid;
 
       allow update: if isValidSlug(slug) &&
                        isValidShopSlug(incoming()) &&

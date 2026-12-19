@@ -108,15 +108,6 @@ class AppSettingsStore(private val context: Context) {
         }
     }
 
-    fun exportBackupJson(shop: Shop?, orders: List<PrintOrder>): String {
-        return JSONObject().apply {
-            put("app", "مكتبتي")
-            put("exportedAt", System.currentTimeMillis())
-            if (shop != null) put("shop", JSONObject(encodeShop(shop)))
-            put("orders", JSONArray(encodeOrders(orders)))
-        }.toString(2)
-    }
-
     private fun encodeShop(shop: Shop): String = JSONObject().apply {
         put("id", shop.id)
         put("ownerId", shop.ownerId)

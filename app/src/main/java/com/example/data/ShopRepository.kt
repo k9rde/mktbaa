@@ -96,13 +96,38 @@ class ShopRepository(
         val cleanName = name.trim().take(80)
         val cleanPhone = phone.trim().take(25)
         val cleanLocation = location.trim().take(150)
-        val slug = sanitizeSlug(slugInput.ifBlank { cleanName })
+        val baseSlug = sanitizeSlug(slugInput.ifBlank { cleanName })
         var path = "shops"
         return try {
             val uid = requireUserId()
             require(cleanName.isNotEmpty()) { "يرجى إدخال اسم المكتبة" }
             require(cleanPhone.length >= 5) { "يرجى إدخال رقم هاتف صحيح" }
             require(cleanLocation.isNotEmpty()) { "يرجى إدخال موقع المكتبة" }
+
+            // If owner already has a shop, return it instead of forcing re-creation or failing
+            val existingShop = db.collection("shops")
+                .whereEqualTo("ownerId", uid)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+                ?.toObject(Shop::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            if (existingShop != null) {
+                return Result.success(existingShop)
+            }
+
+            // Avoid slug collision if another shop already owns baseSlug
+            val existingSlugSnap = try {
+                db.collection("shop_slugs").document(baseSlug).get().await()
+            } catch (_: Exception) {
+                null
+            }
+            val slug = if (existingSlugSnap != null && existingSlugSnap.exists() && existingSlugSnap.getString("ownerId") != uid) {
+                "${baseSlug.take(38)}-${uid.take(6).lowercase()}"
+            } else {
+                baseSlug
+            }
 
             val shopId = "shop_${uid.take(16)}"
             path = "shops/$shopId"
@@ -159,7 +184,8 @@ class ShopRepository(
                     name = cleanName,
                     phone = cleanPhone,
                     location = cleanLocation,
-                    logoUrl = logoUrl?.takeIf { it.isNotBlank() }
+                    logoUrl = logoUrl?.takeIf { it.isNotBlank() },
+                    nextOrderNumber = 1L
                 )
             )
         } catch (e: CancellationException) {

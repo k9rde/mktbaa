@@ -43,15 +43,19 @@ import com.example.data.ShopRepository
 import com.example.ui.components.CyanGlowButton
 import com.example.ui.components.DarkLiquidGlassBackground
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.util.UUID
 
 @Composable
 fun ShopSetupScreen(
+    isCreating: Boolean = false,
+    errorMessage: String? = null,
     onCreateShop: (name: String, phone: String, location: String, slug: String, logoUrl: String?) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
@@ -60,10 +64,18 @@ fun ShopSetupScreen(
     var slugInput by remember { mutableStateOf("") }
     var logoUrl by remember { mutableStateOf("") }
 
+    val fallbackSuffix = remember { UUID.randomUUID().toString().take(6) }
     val effectiveSlug = remember(slugInput, name) {
-        ShopRepository.sanitizeSlug(slugInput.ifBlank { name.ifBlank { "maktabati" } })
+        val raw = slugInput.ifBlank { name }
+        val ascii = raw.lowercase()
+            .replace(Regex("[^a-z0-9\\s-]"), "")
+            .trim()
+            .replace(Regex("\\s+"), "-")
+            .replace(Regex("-+"), "-")
+            .trim('-')
+        if (ascii.length >= 2) ascii.take(48) else "shop-$fallbackSuffix"
     }
-    val canSubmit = name.trim().isNotEmpty() && phone.trim().length >= 5 && location.trim().isNotEmpty()
+    val canSubmit = !isCreating && name.trim().isNotEmpty() && phone.trim().length >= 5 && location.trim().isNotEmpty()
 
     DarkLiquidGlassBackground {
         Box(
@@ -147,8 +159,22 @@ fun ShopSetupScreen(
                     )
                 }
 
+                if (errorMessage != null) {
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 18.dp,
+                        accentBorder = DangerCoral
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DangerCoral
+                        )
+                    }
+                }
+
                 CyanGlowButton(
-                    text = "إنشاء المكتبة وتوليد الباركود",
+                    text = if (isCreating) "جاري إنشاء المكتبة..." else "إنشاء المكتبة وتوليد الباركود",
                     icon = Icons.Rounded.AddBusiness,
                     enabled = canSubmit,
                     onClick = {

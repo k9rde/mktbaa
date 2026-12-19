@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Logout
@@ -85,7 +84,6 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit,
     onLinkGoogleSuccess: () -> Unit,
     onSignOut: () -> Unit,
-    onExportBackup: () -> String,
     onResetLocalData: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -270,32 +268,14 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(
+            GlassPillChip(
+                text = "مسح البيانات المحلية",
+                selected = false,
+                onClick = onResetLocalData,
+                accentColor = DangerCoral,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassPillChip(
-                    text = "تصدير نسخة JSON",
-                    selected = true,
-                    onClick = {
-                        val backup = onExportBackup()
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "نسخة احتياطية - مكتبتي")
-                            putExtra(Intent.EXTRA_TEXT, backup)
-                        }
-                        context.startActivity(Intent.createChooser(intent, "تصدير النسخة الاحتياطية"))
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                GlassPillChip(
-                    text = "مسح البيانات المحلية",
-                    selected = false,
-                    onClick = onResetLocalData,
-                    accentColor = DangerCoral,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                testTag = "reset_local_data_button"
+            )
         }
 
         // 4. Privacy Policy (Google Play Ready)

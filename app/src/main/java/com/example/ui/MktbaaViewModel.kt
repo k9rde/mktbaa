@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -64,10 +65,23 @@ class MktbaaViewModel(
     val isOnline: StateFlow<Boolean> = observeConnectivity(appContext)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), true)
 
+    private val _justCreatedShop = MutableStateFlow<Shop?>(null)
+
+    private val _isCreatingShop = MutableStateFlow(false)
+    val isCreatingShop: StateFlow<Boolean> = _isCreatingShop.asStateFlow()
+
+    private val _shopSetupError = MutableStateFlow<String?>(null)
+    val shopSetupError: StateFlow<String?> = _shopSetupError.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val shopState: StateFlow<UiState<Shop?>> = if (!isGuestMode && shopRepository != null && !currentUserId.isNullOrBlank()) {
+    private val observedShopState: Flow<UiState<Shop?>> = if (!isGuestMode && shopRepository != null && !currentUserId.isNullOrBlank()) {
         shopRepository.observeMyShop(currentUserId)
-            .map<Shop?, UiState<Shop?>> { UiState.Success(it) }
+            .map<Shop?, UiState<Shop?>> { shop ->
+                if (shop != null) {
+                    _justCreatedShop.value = null
+                }
+                UiState.Success(shop)
+            }
             .catch { error ->
                 val fsError = generateSequence(error) { it.cause }
                     .filterIsInstance<FirebaseFirestoreException>()
@@ -75,12 +89,21 @@ class MktbaaViewModel(
                 if (fsError == null && error is CancellationException) throw error
                 emit(UiState.Error((fsError ?: error).localizedMessage ?: "تعذر تحميل بيانات المكتبة"))
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
     } else {
         settingsStore.localShopFlow
             .map<Shop?, UiState<Shop?>> { UiState.Success(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
     }
+
+    val shopState: StateFlow<UiState<Shop?>> = combine(observedShopState, _justCreatedShop) { remote, localCreated ->
+        when (remote) {
+            is UiState.Success -> {
+                if (remote.data != null) remote
+                else if (localCreated != null) UiState.Success(localCreated)
+                else remote
+            }
+            else -> if (localCreated != null) UiState.Success(localCreated) else remote
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
 
     private var previousOrderCount = -1
 
@@ -168,16 +191,25 @@ class MktbaaViewModel(
     }
 
     fun createShop(name: String, phone: String, location: String, slugInput: String, logoUrl: String?) {
+        if (_isCreatingShop.value) return
+        _isCreatingShop.value = true
+        _shopSetupError.value = null
         viewModelScope.launch {
             if (!isGuestMode && shopRepository != null) {
                 shopRepository.createShop(name, phone, location, slugInput, logoUrl)
-                    .onSuccess {
+                    .onSuccess { createdShop ->
+                        _justCreatedShop.value = createdShop
+                        _isCreatingShop.value = false
+                        _shopSetupError.value = null
                         SoundHapticEngine.triggerSuccess(context = appContext)
                         _selectedTab.value = MainTab.QR_CODE
                         _celebrationBanner.value = "تم إنشاء مكتبتك وتوليد الباركود بنجاح!"
                     }
-                    .onFailure {
-                        _statusMessage.value = it.localizedMessage ?: "فشل إنشاء المكتبة"
+                    .onFailure { err ->
+                        val msg = err.localizedMessage ?: "فشل إنشاء المكتبة، يرجى المحاولة مجدداً"
+                        _isCreatingShop.value = false
+                        _shopSetupError.value = msg
+                        _statusMessage.value = msg
                     }
             } else {
                 val slug = ShopRepository.sanitizeSlug(slugInput.ifBlank { name })
@@ -192,6 +224,8 @@ class MktbaaViewModel(
                     nextOrderNumber = 1L
                 )
                 settingsStore.saveLocalShop(localShop)
+                _justCreatedShop.value = localShop
+                _isCreatingShop.value = false
                 SoundHapticEngine.triggerSuccess(context = appContext)
                 _selectedTab.value = MainTab.QR_CODE
                 _celebrationBanner.value = "تم تجهيز مكتبتك وتوليد الباركود!"
@@ -444,12 +478,6 @@ class MktbaaViewModel(
         if (!AppUpdateChecker.launchApkInstaller(appContext, file)) {
             _statusMessage.value = "تعذر فتح مثبّت الحزم"
         }
-    }
-
-    fun exportBackupText(): String {
-        val shop = (shopState.value as? UiState.Success)?.data
-        val orders = (ordersState.value as? UiState.Success)?.data.orEmpty()
-        return settingsStore.exportBackupJson(shop, orders)
     }
 
     fun resetLocalData() {

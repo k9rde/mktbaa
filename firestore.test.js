@@ -294,3 +294,53 @@ test("Customer can atomically increment sequential order number on shop_slugs an
   );
 });
 
+test("Shop owner can atomically create shop and shop_slugs in a single WriteBatch", async () => {
+  const dbA = testEnv.authenticatedContext(OWNER_A).firestore();
+  const dbB = testEnv.authenticatedContext(OWNER_B).firestore();
+  const now = new Date(Date.now() - 2000);
+  const batchShopId = "shop_owner_a_batch";
+  const batchSlug = "alnoor-batch";
+
+  const batch = dbA.batch();
+  batch.set(dbA.collection("shops").doc(batchShopId), validShopPayload(OWNER_A, batchSlug, { createdAt: now, updatedAt: now }));
+  batch.set(dbA.collection("shop_slugs").doc(batchSlug), {
+    shopId: batchShopId,
+    ownerId: OWNER_A,
+    slug: batchSlug,
+    name: "مكتبة النور الجامعية",
+    location: "كلية الهندسة - الطابق الأرضي",
+    workingHours: "08:00 ص - 06:00 م",
+    acceptingOrders: true,
+    priceBwSingle: 50,
+    priceBwDouble: 75,
+    priceColorSingle: 150,
+    priceColorDouble: 250,
+    priceBinding: 1000,
+    nextOrderNumber: 1,
+    updatedAt: now,
+  });
+  await assertSucceeds(batch.commit());
+
+  // Cross-owner cannot hijack existing slug
+  const hijackBatch = dbB.batch();
+  hijackBatch.set(dbB.collection("shops").doc("shop_owner_b"), validShopPayload(OWNER_B, batchSlug, { createdAt: now, updatedAt: now }));
+  hijackBatch.set(dbB.collection("shop_slugs").doc(batchSlug), {
+    shopId: "shop_owner_b",
+    ownerId: OWNER_B,
+    slug: batchSlug,
+    name: "مكتبة أخرى",
+    location: "الجامعة",
+    workingHours: "08:00 ص - 06:00 م",
+    acceptingOrders: true,
+    priceBwSingle: 50,
+    priceBwDouble: 75,
+    priceColorSingle: 150,
+    priceColorDouble: 250,
+    priceBinding: 1000,
+    nextOrderNumber: 1,
+    updatedAt: now,
+  });
+  await assertFails(hijackBatch.commit());
+});
+
+

@@ -230,6 +230,8 @@ private fun ShopkeeperShell(
     val discoveredPrinters by viewModel.discoveredPrinters.collectAsStateWithLifecycle()
     val isScanningPrinters by viewModel.isScanningPrinters.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val isCreatingShop by viewModel.isCreatingShop.collectAsStateWithLifecycle()
+    val shopSetupError by viewModel.shopSetupError.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -276,7 +278,11 @@ private fun ShopkeeperShell(
         is UiState.Success -> {
             val shop = s.data
             if (shop == null) {
-                ShopSetupScreen(onCreateShop = viewModel::createShop)
+                ShopSetupScreen(
+                    isCreating = isCreatingShop,
+                    errorMessage = shopSetupError,
+                    onCreateShop = viewModel::createShop
+                )
             } else {
                 DarkLiquidGlassBackground {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -362,7 +368,6 @@ private fun ShopkeeperShell(
                                             onCheckUpdates = { viewModel.checkForUpdates(silentIfUpToDate = false) },
                                             onLinkGoogleSuccess = onLinkGoogleSuccess,
                                             onSignOut = onSignOut,
-                                            onExportBackup = viewModel::exportBackupText,
                                             onResetLocalData = viewModel::resetLocalData,
                                             onShowMessage = viewModel::showMessage
                                         )
