@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +77,7 @@ import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 private val CURRENCY_OPTIONS = listOf("د.ع", "$", "ر.س", "د.أ", "ج.م", "د.إ")
@@ -88,6 +91,7 @@ fun ShopSetupScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
 
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -97,6 +101,7 @@ fun ShopSetupScreen(
     var slugInput by remember { mutableStateOf("") }
     var logoDataUrl by remember { mutableStateOf<String?>(null) }
     var logoError by remember { mutableStateOf<String?>(null) }
+    var isCompressingLogo by remember { mutableStateOf(false) }
 
     val fallbackSuffix = remember { UUID.randomUUID().toString().take(6) }
     val effectiveSlug = remember(slugInput, name) {
@@ -114,17 +119,22 @@ fun ShopSetupScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val encoded = MktbaaViewModel.compressLogoToDataUrl(context, uri)
-            if (encoded != null) {
-                logoDataUrl = encoded
-                logoError = null
-            } else {
-                logoError = "تعذر ضغط الصورة، جرب صورة أخرى أصغر حجماً"
+            isCompressingLogo = true
+            logoError = null
+            scope.launch {
+                val encoded = MktbaaViewModel.compressLogoToDataUrl(context, uri)
+                if (encoded != null) {
+                    logoDataUrl = encoded
+                    logoError = null
+                } else {
+                    logoError = "تعذر ضغط الصورة، جرب صورة أخرى أصغر حجماً"
+                }
+                isCompressingLogo = false
             }
         }
     }
 
-    val canSubmit = !isCreating && name.trim().isNotEmpty() && phone.trim().length >= 5 && location.trim().isNotEmpty()
+    val canSubmit = !isCreating && !isCompressingLogo && name.trim().isNotEmpty() && phone.trim().length >= 5 && location.trim().isNotEmpty()
 
     DarkLiquidGlassBackground {
         Box(
@@ -132,6 +142,7 @@ fun ShopSetupScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -323,11 +334,14 @@ fun ShopSetupScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Surface(
                                 onClick = {
-                                    SoundHapticEngine.triggerClick(view)
-                                    logoPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
+                                    if (!isCompressingLogo) {
+                                        SoundHapticEngine.triggerClick(view)
+                                        logoPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    }
                                 },
+                                enabled = !isCompressingLogo,
                                 shape = RoundedCornerShape(14.dp),
                                 color = Color(0xFF102438),
                                 border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.35f)),
@@ -349,7 +363,7 @@ fun ShopSetupScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "رفع صورة للمكتبة أو الشعار",
+                                        text = if (isCompressingLogo) "جاري ضغط الصورة..." else "رفع صورة للمكتبة أو الشعار",
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         color = TextPrimary,
                                         textAlign = TextAlign.Center

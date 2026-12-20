@@ -237,10 +237,17 @@ class ShopRepository(
             )
             val slugRef = db.collection("shop_slugs").document(shop.slug)
             val shopRef = db.collection("shops").document(shop.id)
+            val slugExists = try {
+                slugRef.get().await().exists()
+            } catch (_: Exception) {
+                false
+            }
 
             val batch = db.batch()
             batch.update(shopRef, shopUpdates)
-            batch.update(slugRef, shopUpdates)
+            if (slugExists) {
+                batch.update(slugRef, shopUpdates)
+            }
             batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -292,9 +299,16 @@ class ShopRepository(
 
             val shopRef = db.collection("shops").document(shop.id)
             val slugRef = db.collection("shop_slugs").document(shop.slug)
+            val slugExists = try {
+                slugRef.get().await().exists()
+            } catch (_: Exception) {
+                false
+            }
             val batch = db.batch()
             batch.update(shopRef, shopUpdates)
-            batch.update(slugRef, slugUpdates)
+            if (slugExists) {
+                batch.update(slugRef, slugUpdates)
+            }
             batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {

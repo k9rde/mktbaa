@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -80,6 +82,12 @@ fun LiveUpdateModal(
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
+    BackHandler(enabled = true) {
+        if (state !is UpdateDownloadState.Downloading) {
+            onDismiss()
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -96,6 +104,7 @@ fun LiveUpdateModal(
             modifier = Modifier
                 .widthIn(max = 500.dp)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .pointerInput(state) {
                     detectVerticalDragGestures(
                         onDragEnd = {
@@ -264,13 +273,11 @@ private fun UpdateContentLayout(
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = SkyAccent
             )
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = "الإصدار المثبت حالياً: v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TabularNumFeature),
-                    color = TextSecondary
-                )
-            }
+            Text(
+                text = "الإصدار المثبت حالياً: \u2066v${BuildConfig.VERSION_NAME}\u2069",
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TabularNumFeature),
+                color = TextSecondary
+            )
         }
     }
 
@@ -318,10 +325,12 @@ private fun UpdateContentLayout(
         )
         if (downloadedMb != null && totalMb != null) {
             Spacer(Modifier.height(6.dp))
-            val dlText = String.format(Locale.US, "%.1f", downloadedMb)
-            val totText = String.format(Locale.US, "%.1f", totalMb)
+            val dlVal = downloadedMb.coerceAtLeast(0.0)
+            val totVal = maxOf(totalMb, dlVal)
+            val dlText = String.format(Locale.US, "%.1f", dlVal)
+            val totText = String.format(Locale.US, "%.1f", totVal)
             Text(
-                text = "تم تنزيل $dlText MB | الحجم الكلي: $totText MB",
+                text = "تم تنزيل \u2066$dlText MB\u2069 | الحجم الكلي: \u2066$totText MB\u2069",
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TabularNumFeature),
                 color = TextSecondary
             )

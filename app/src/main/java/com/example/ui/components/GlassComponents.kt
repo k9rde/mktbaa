@@ -461,7 +461,7 @@ fun ShopLogoThumbnail(
                     val bytes = Base64.decode(base64, Base64.DEFAULT)
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
                 } else null
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 null
             }
         } else null

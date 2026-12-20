@@ -27,8 +27,10 @@ import com.example.update.UpdateDownloadState
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -425,9 +427,26 @@ class MktbaaViewModel(
         }
     }
 
-    fun printOrder(order: PrintOrder, shopName: String) {
+    private var isPrintingOrder = false
+
+    fun printOrder(activityContext: Context, order: PrintOrder, shopName: String, currency: String = "د.ع") {
+        if (isPrintingOrder) return
+        isPrintingOrder = true
         viewModelScope.launch {
-            QrAndPrintHelper.printOrderDocument(appContext, order, shopName)
+            try {
+                _statusMessage.value = "جاري تجهيز الطلب #${order.orderNumber} للطباعة..."
+                QrAndPrintHelper.printOrderDocument(
+                    context = activityContext,
+                    order = order,
+                    shopName = shopName,
+                    currency = currency,
+                    onError = { err -> _statusMessage.value = err }
+                )
+            } catch (_: Throwable) {
+                _statusMessage.value = "تعذر فتح خدمة الطباعة على هذا الجهاز"
+            } finally {
+                isPrintingOrder = false
+            }
         }
     }
 
@@ -523,8 +542,12 @@ class MktbaaViewModel(
 
     fun installDownloadedApk(file: File) {
         if (!AppUpdateChecker.canInstallPackages(appContext)) {
-            AppUpdateChecker.openUnknownSourcesSettings(appContext)
-            _statusMessage.value = "يرجى السماح بتثبيت التطبيقات من هذا المصدر ثم إعادة المحاولة"
+            val opened = AppUpdateChecker.openUnknownSourcesSettings(appContext)
+            _statusMessage.value = if (opened) {
+                "يرجى السماح بتثبيت التطبيقات من هذا المصدر ثم إعادة المحاولة"
+            } else {
+                "تعذر فتح إعدادات التثبيت، يرجى تفعيل الإذن يدوياً من إعدادات الهاتف"
+            }
             return
         }
         if (!AppUpdateChecker.launchApkInstaller(appContext, file)) {
@@ -534,6 +557,8 @@ class MktbaaViewModel(
 
     fun resetLocalData() {
         viewModelScope.launch {
+            previousOrderCount = -1
+            _justCreatedShop.value = null
             settingsStore.clearLocalData()
             _statusMessage.value = "تم مسح البيانات المحلية بنجاح"
         }
@@ -572,22 +597,59 @@ class MktbaaViewModel(
     }
 
     companion object {
-        fun compressLogoToDataUrl(context: Context, uri: Uri): String? = try {
-            val input = context.contentResolver.openInputStream(uri) ?: return null
-            val original = input.use { BitmapFactory.decodeStream(it) } ?: return null
-            val maxDim = 160
-            val ratio = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height, 1f)
-            val targetW = (original.width * ratio).toInt().coerceAtLeast(1)
-            val targetH = (original.height * ratio).toInt().coerceAtLeast(1)
-            val scaled = Bitmap.createScaledBitmap(original, targetW, targetH, true)
-            val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
-            val bytes = out.toByteArray()
-            if (bytes.size > 85_000) null
-            else "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (_: Exception) {
-            null
-        }
+        suspend fun compressLogoToDataUrl(context: Context, uri: Uri): String? =
+            withContext(Dispatchers.IO) {
+                var decoded: Bitmap? = null
+                var scaled: Bitmap? = null
+                try {
+                    val appCtx = context.applicationContext
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    appCtx.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    } ?: return@withContext null
+
+                    val maxDim = 160
+                    var sampleSize = 1
+                    val srcW = bounds.outWidth
+                    val srcH = bounds.outHeight
+                    if (srcW <= 0 || srcH <= 0) return@withContext null
+                    while ((srcW / sampleSize) > maxDim * 2 && (srcH / sampleSize) > maxDim * 2) {
+                        sampleSize *= 2
+                    }
+
+                    val decodeOpts = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                    decoded = appCtx.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, decodeOpts)
+                    } ?: return@withContext null
+
+                    val ratio = minOf(maxDim.toFloat() / decoded.width, maxDim.toFloat() / decoded.height, 1f)
+                    val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
+                    val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
+                    scaled = if (decoded.width == targetW && decoded.height == targetH) {
+                        decoded
+                    } else {
+                        Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
+                    }
+
+                    val out = ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
+                    val bytes = out.toByteArray()
+                    if (bytes.isEmpty() || bytes.size > 85_000) null
+                    else "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                } catch (_: Throwable) {
+                    null
+                } finally {
+                    if (scaled != null && scaled !== decoded && !scaled.isRecycled) {
+                        scaled.recycle()
+                    }
+                    if (decoded != null && !decoded.isRecycled) {
+                        decoded.recycle()
+                    }
+                }
+            }
     }
 }
 

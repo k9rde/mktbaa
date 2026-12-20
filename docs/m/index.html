@@ -218,7 +218,7 @@
 <body>
   <div class="container">
     <div class="glass-card shop-header">
-      <img id="shopLogo" src="../assets/icon.png" alt="شعار المكتبة" class="shop-logo" />
+      <img id="shopLogo" src="../assets/icon.png" onerror="this.onerror=null;this.src='../assets/icon.png';" alt="شعار المكتبة" class="shop-logo" />
       <h1 id="shopName" class="shop-name">مكتبتي للطباعة الجامعية</h1>
       <div id="shopMeta" class="shop-meta">جاري تحميل بيانات المكتبة...</div>
     </div>
@@ -370,13 +370,16 @@
     const storage = getStorage(app);
 
     const params = new URLSearchParams(window.location.search);
-    const shopSlug = (params.get("shop") || "maktabati").toLowerCase();
+    const rawSlug = (params.get("shop") || "maktabati").trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    const shopSlug = rawSlug.length >= 2 ? rawSlug : "maktabati";
+    let activeTrackerUnsub = null;
 
     window.shopData = {
       shopId: "demo_shop",
       ownerId: "demo_owner",
       name: "مكتبتي للطباعة الجامعية",
       location: "الحرم الجامعي",
+      currency: "د.ع",
       workingHours: "08:00 ص - 06:00 م",
       acceptingOrders: true,
       priceBwSingle: 50,
@@ -400,9 +403,9 @@
 
     window.stepVal = (id, delta) => {
       const el = document.getElementById(id);
-      const min = parseInt(el.min || "1", 10);
-      const max = parseInt(el.max || "5000", 10);
-      const cur = parseInt(el.value || "1", 10);
+      const min = parseInt(el.min || "1", 10) || 1;
+      const max = parseInt(el.max || "5000", 10) || 5000;
+      const cur = parseInt(el.value || "1", 10) || 1;
       el.value = Math.min(max, Math.max(min, cur + delta));
       window.recalcPrice();
     };
@@ -475,19 +478,20 @@
 
     window.recalcPrice = () => {
       const s = window.shopData;
-      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value || "1", 10));
-      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
+      const cur = s.currency || "د.ع";
+      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value, 10) || 1);
+      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value, 10) || 1);
       const perPage = window.orderCfg.colorMode === "color"
         ? (window.orderCfg.duplexMode === "double" ? s.priceColorDouble : s.priceColorSingle)
         : (window.orderCfg.duplexMode === "double" ? s.priceBwDouble : s.priceBwSingle);
       const bindTotal = window.orderCfg.binding ? s.priceBinding * copies : 0;
       const total = Math.round(pages * perPage * copies + bindTotal);
 
-      document.getElementById("totalPriceLabel").textContent = `${total} د.ع`;
+      document.getElementById("totalPriceLabel").textContent = `${total} ${cur}`;
       document.getElementById("priceBreakdownLabel").textContent =
         window.orderCfg.binding
           ? `${pages} صفحة × ${perPage} + ${bindTotal} تجليد`
-          : `${pages} صفحة × ${perPage} د.ع`;
+          : `${pages} صفحة × ${perPage} ${cur}`;
       return total;
     };
 
@@ -502,8 +506,8 @@
       btn.textContent = "جاري رفع الملف وإرسال الطلب...";
 
       const orderId = "ord_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value || "1", 10));
-      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value || "1", 10));
+      const pages = Math.max(1, parseInt(document.getElementById("pageCountInput").value, 10) || 1);
+      const copies = Math.max(1, parseInt(document.getElementById("copiesInput").value, 10) || 1);
       const totalPrice = window.recalcPrice();
       const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
       const pageRangeVal = document.getElementById("pageRangeInput").value.trim().slice(0, 60);
@@ -581,13 +585,15 @@
         });
 
         localStorage.setItem("mktbaa_active_order", JSON.stringify({
+          shopSlug,
           shopId: window.shopData.shopId,
           orderId,
           orderNumber,
           fileName: window.orderCfg.file.name,
-          totalPrice
+          totalPrice,
+          currency: window.shopData.currency || "د.ع"
         }));
-        startTracking(window.shopData.shopId, orderId, orderNumber, window.orderCfg.file.name, totalPrice);
+        startTracking(window.shopData.shopId, orderId, orderNumber, window.orderCfg.file.name, totalPrice, window.shopData.currency || "د.ع");
       } catch (err) {
         console.error(err);
         if (err && err.message === "SHOP_CLOSED") {
@@ -602,32 +608,48 @@
       }
     };
 
-    function startTracking(shopId, orderId, orderNumber, fileName, totalPrice) {
+    function startTracking(shopId, orderId, orderNumber, fileName, totalPrice, currency) {
+      const cur = currency || window.shopData.currency || "د.ع";
       document.getElementById("orderFormSection").style.display = "none";
       document.getElementById("trackerSection").style.display = "block";
       document.getElementById("trackedOrderNum").textContent = `#${orderNumber}`;
-      document.getElementById("trackedFileInfo").textContent = `${fileName} • ${totalPrice} د.ع`;
+      document.getElementById("trackedFileInfo").textContent = `${fileName} • ${totalPrice} ${cur}`;
+
+      if (activeTrackerUnsub) {
+        try { activeTrackerUnsub(); } catch {}
+        activeTrackerUnsub = null;
+      }
 
       const orderOrder = ["received", "printing", "ready", "picked_up"];
-      onSnapshot(doc(db, "shops", shopId, "order_status", orderId), (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        const latestNum = data.orderNumber || orderNumber;
-        document.getElementById("trackedOrderNum").textContent = `#${latestNum}`;
-        const st = data.status || "received";
-        const idx = orderOrder.indexOf(st);
-        document.querySelectorAll("#trackerSteps .t-step").forEach((el, i) => {
-          el.classList.remove("done", "current");
-          if (i < idx) el.classList.add("done");
-          else if (i === idx) el.classList.add("current");
-        });
-        if (st === "ready" && "Notification" in window && Notification.permission === "granted") {
-          new Notification("طلبك جاهز للاستلام!", { body: `طلب #${latestNum} جاهز الآن في ${window.shopData.name}` });
+      activeTrackerUnsub = onSnapshot(
+        doc(db, "shops", shopId, "order_status", orderId),
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const latestNum = data.orderNumber || orderNumber;
+          document.getElementById("trackedOrderNum").textContent = `#${latestNum}`;
+          const st = data.status || "received";
+          const idx = orderOrder.indexOf(st);
+          document.querySelectorAll("#trackerSteps .t-step").forEach((el, i) => {
+            el.classList.remove("done", "current");
+            if (i < idx) el.classList.add("done");
+            else if (i === idx) el.classList.add("current");
+          });
+          if (st === "ready" && "Notification" in window && Notification.permission === "granted") {
+            new Notification("طلبك جاهز للاستلام!", { body: `طلب #${latestNum} جاهز الآن في ${window.shopData.name}` });
+          }
+        },
+        (err) => {
+          console.warn("Order status tracking unavailable:", err);
         }
-      });
+      );
     }
 
     window.resetForNewOrder = () => {
+      if (activeTrackerUnsub) {
+        try { activeTrackerUnsub(); } catch {}
+        activeTrackerUnsub = null;
+      }
       localStorage.removeItem("mktbaa_active_order");
       window.location.reload();
     };
@@ -636,7 +658,9 @@
     if (saved) {
       try {
         const s = JSON.parse(saved);
-        startTracking(s.shopId, s.orderId, s.orderNumber, s.fileName, s.totalPrice);
+        if (!s.shopSlug || s.shopSlug === shopSlug) {
+          startTracking(s.shopId, s.orderId, s.orderNumber, s.fileName, s.totalPrice, s.currency);
+        }
       } catch {}
     }
 

@@ -69,7 +69,10 @@ import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun QrCodeScreen(
@@ -80,8 +83,14 @@ fun QrCodeScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val url = shop.customerPortalUrl()
-    val qrBitmap: Bitmap = remember(url) {
-        QrAndPrintHelper.generateQrBitmap(url, 720)
+    val qrBitmap by produceState<Bitmap?>(initialValue = null, key1 = url) {
+        value = withContext(Dispatchers.Default) {
+            try {
+                QrAndPrintHelper.generateQrBitmap(url, 600)
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
     var isExporting by remember { mutableStateOf(false) }
 
@@ -143,11 +152,19 @@ fun QrCodeScreen(
                         .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "باركود QR الخاص بالمكتبة",
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    val readyBitmap = qrBitmap
+                    if (readyBitmap != null) {
+                        Image(
+                            bitmap = readyBitmap.asImageBitmap(),
+                            contentDescription = "باركود QR الخاص بالمكتبة",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = SkyAccent,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(18.dp))
@@ -174,10 +191,14 @@ fun QrCodeScreen(
                     }
                     Surface(
                         onClick = {
-                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cb.setPrimaryClip(ClipData.newPlainText("Shop Link", url))
-                            SoundHapticEngine.triggerPop(view)
-                            onShowMessage("تم نسخ رابط المكتبة بنجاح")
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cb != null) {
+                                cb.setPrimaryClip(ClipData.newPlainText("Shop Link", url))
+                                SoundHapticEngine.triggerPop(view)
+                                onShowMessage("تم نسخ رابط المكتبة بنجاح")
+                            } else {
+                                onShowMessage("تعذر الوصول للحافظة")
+                            }
                         },
                         shape = RoundedCornerShape(12.dp),
                         color = Color(0xFF14283D),
@@ -217,7 +238,17 @@ fun QrCodeScreen(
                         label = "طباعة مباشرة",
                         icon = Icons.Rounded.Print,
                         iconTint = SkyAccent,
-                        onClick = { QrAndPrintHelper.printQrPoster(context, shop) },
+                        enabled = !isExporting,
+                        onClick = {
+                            isExporting = true
+                            scope.launch {
+                                try {
+                                    QrAndPrintHelper.printQrPoster(context, shop, onError = onShowMessage)
+                                } finally {
+                                    isExporting = false
+                                }
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                         testTag = "print_qr_poster_button"
                     )
@@ -231,7 +262,9 @@ fun QrCodeScreen(
                             scope.launch {
                                 QrAndPrintHelper.exportQrPosterPng(context, shop)
                                     .onSuccess { file ->
-                                        QrAndPrintHelper.shareFile(context, file, "image/png", "حفظ ومشاركة صورة الباركود")
+                                        if (!QrAndPrintHelper.shareFile(context, file, "image/png", "حفظ ومشاركة صورة الباركود")) {
+                                            onShowMessage("تعذر فتح نافذة المشاركة على هذا الجهاز")
+                                        }
                                     }
                                     .onFailure { onShowMessage("تعذر حفظ الصورة") }
                                 isExporting = false
@@ -259,7 +292,9 @@ fun QrCodeScreen(
                             scope.launch {
                                 QrAndPrintHelper.exportQrPosterPdf(context, shop)
                                     .onSuccess { file ->
-                                        QrAndPrintHelper.shareFile(context, file, "application/pdf", "مشاركة ملصق الباركود PDF")
+                                        if (!QrAndPrintHelper.shareFile(context, file, "application/pdf", "مشاركة ملصق الباركود PDF")) {
+                                            onShowMessage("تعذر فتح نافذة المشاركة على هذا الجهاز")
+                                        }
                                     }
                                     .onFailure { onShowMessage("تعذر إنشاء ملف PDF") }
                                 isExporting = false
@@ -277,14 +312,20 @@ fun QrCodeScreen(
                             scope.launch {
                                 QrAndPrintHelper.exportQrPosterPdf(context, shop)
                                     .onSuccess { file ->
-                                        QrAndPrintHelper.shareFile(context, file, "application/pdf", "مشاركة ملصق المكتبة")
+                                        if (!QrAndPrintHelper.shareFile(context, file, "application/pdf", "مشاركة ملصق المكتبة")) {
+                                            onShowMessage("تعذر فتح نافذة المشاركة على هذا الجهاز")
+                                        }
                                     }
                                     .onFailure {
-                                        val shareText = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, "أرسل ملفاتك للطباعة في ${shop.name} عبر الرابط:\n$url")
+                                        try {
+                                            val shareText = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, "أرسل ملفاتك للطباعة في ${shop.name} عبر الرابط:\n$url")
+                                            }
+                                            context.startActivity(Intent.createChooser(shareText, "مشاركة رابط المكتبة"))
+                                        } catch (_: Exception) {
+                                            onShowMessage("تعذر فتح نافذة المشاركة على هذا الجهاز")
                                         }
-                                        context.startActivity(Intent.createChooser(shareText, "مشاركة رابط المكتبة"))
                                     }
                                 isExporting = false
                             }
@@ -302,7 +343,11 @@ fun QrCodeScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             SoundHapticEngine.triggerClick(view)
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            } catch (_: Exception) {
+                                onShowMessage("تعذر فتح المتصفح على هذا الجهاز")
+                            }
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("preview_customer_page_button"),

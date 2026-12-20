@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 
 @Composable
 fun PrinterScreen(
@@ -76,7 +78,9 @@ fun PrinterScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
 
+    var isPrinting by remember { mutableStateOf(false) }
     var bwName by remember(preferences.bwPrinterName) { mutableStateOf(preferences.bwPrinterName) }
     var bwNotes by remember(preferences.bwPrinterNotes) { mutableStateOf(preferences.bwPrinterNotes) }
     var colorName by remember(preferences.colorPrinterName) { mutableStateOf(preferences.colorPrinterName) }
@@ -120,11 +124,21 @@ fun PrinterScreen(
             testButtonIconTint = SkyAccent,
             testButtonTag = "test_print_bw_button",
             onTestPrint = {
-                QrAndPrintHelper.printTestPage(
-                    context = context,
-                    shopName = shop.name,
-                    printerLabel = bwName.ifBlank { preferences.bwPrinterName }
-                )
+                if (!isPrinting) {
+                    isPrinting = true
+                    scope.launch {
+                        try {
+                            QrAndPrintHelper.printTestPage(
+                                context = context,
+                                shopName = shop.name,
+                                printerLabel = bwName.ifBlank { preferences.bwPrinterName },
+                                onError = onShowMessage
+                            )
+                        } finally {
+                            isPrinting = false
+                        }
+                    }
+                }
             }
         )
 
@@ -144,11 +158,21 @@ fun PrinterScreen(
             testButtonIconTint = TealAccent,
             testButtonTag = "test_print_color_button",
             onTestPrint = {
-                QrAndPrintHelper.printTestPage(
-                    context = context,
-                    shopName = shop.name,
-                    printerLabel = colorName.ifBlank { preferences.colorPrinterName }
-                )
+                if (!isPrinting) {
+                    isPrinting = true
+                    scope.launch {
+                        try {
+                            QrAndPrintHelper.printTestPage(
+                                context = context,
+                                shopName = shop.name,
+                                printerLabel = colorName.ifBlank { preferences.colorPrinterName },
+                                onError = onShowMessage
+                            )
+                        } finally {
+                            isPrinting = false
+                        }
+                    }
+                }
             }
         )
 

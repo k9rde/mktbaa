@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -13,6 +14,7 @@ import android.view.View
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.exp
@@ -25,16 +27,31 @@ object SoundHapticEngine {
     @Volatile
     var hapticsEnabled: Boolean = true
 
-    private val audioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile
+    private var lastClickAtMs: Long = 0L
+
+    @Volatile
+    private var lastPopAtMs: Long = 0L
+
+    @Volatile
+    private var lastAlertAtMs: Long = 0L
+
+    private val audioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     enum class SfxType { CLICK, POP, SUCCESS, NEW_ORDER }
 
     fun triggerClick(view: View? = null, context: Context? = null) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastClickAtMs < 65L) return
+        lastClickAtMs = now
         performHaptic(view, context, strong = false)
         playTone(SfxType.CLICK)
     }
 
     fun triggerPop(view: View? = null, context: Context? = null) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPopAtMs < 55L) return
+        lastPopAtMs = now
         performHaptic(view, context, strong = false)
         playTone(SfxType.POP)
     }
@@ -45,6 +62,9 @@ object SoundHapticEngine {
     }
 
     fun triggerNewOrderAlert(context: Context? = null) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAlertAtMs < 400L) return
+        lastAlertAtMs = now
         performHaptic(null, context, strong = true)
         playTone(SfxType.NEW_ORDER)
     }
@@ -52,8 +72,11 @@ object SoundHapticEngine {
     private fun performHaptic(view: View?, context: Context?, strong: Boolean) {
         if (!hapticsEnabled) return
         if (view != null) {
-            val flag = if (strong) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CLOCK_TICK
-            view.performHapticFeedback(flag)
+            try {
+                val flag = if (strong) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CLOCK_TICK
+                view.performHapticFeedback(flag)
+            } catch (_: Exception) {
+            }
             return
         }
         val ctx = context ?: return
@@ -101,7 +124,7 @@ object SoundHapticEngine {
         }
     }
 
-    private fun playPcmChime(freqHz: Double, durationMs: Int, gain: Double) {
+    private suspend fun playPcmChime(freqHz: Double, durationMs: Int, gain: Double) {
         val sampleRate = 22050
         val count = (sampleRate * durationMs / 1000).coerceAtLeast(1)
         val samples = ShortArray(count)
@@ -113,27 +136,38 @@ object SoundHapticEngine {
                 .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             samples[i] = value.toShort()
         }
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setBufferSizeInBytes(samples.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-        track.write(samples, 0, samples.size)
-        track.play()
-        Thread.sleep(durationMs.toLong() + 20L)
-        track.stop()
-        track.release()
+        var track: AudioTrack? = null
+        try {
+            track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(samples.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            if (track.state != AudioTrack.STATE_INITIALIZED) return
+            track.write(samples, 0, samples.size)
+            track.play()
+            delay(durationMs.toLong() + 20L)
+            try {
+                track.stop()
+            } catch (_: Exception) {
+            }
+        } finally {
+            try {
+                track?.release()
+            } catch (_: Exception) {
+            }
+        }
     }
 }

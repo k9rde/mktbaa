@@ -94,6 +94,8 @@ import com.example.ui.theme.TabularNumFeature
 import com.example.ui.theme.TealAccent
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -124,6 +126,8 @@ fun SettingsScreen(
     var shopLocation by remember(shop.location) { mutableStateOf(shop.location) }
     var shopLogoUrl by remember(shop.logoUrl) { mutableStateOf(shop.logoUrl) }
     var logoError by remember { mutableStateOf<String?>(null) }
+    var isCompressingLogo by remember { mutableStateOf(false) }
+    var lastSliderTickPct by remember { mutableStateOf((preferences.glassOpacity * 100).roundToInt()) }
 
     var showPrivacySheet by remember { mutableStateOf(false) }
     var showPermissionGuide by remember { mutableStateOf(false) }
@@ -132,12 +136,17 @@ fun SettingsScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val encoded = MktbaaViewModel.compressLogoToDataUrl(context, uri)
-            if (encoded != null) {
-                shopLogoUrl = encoded
-                logoError = null
-            } else {
-                logoError = "تعذر ضغط الصورة، اختر صورة أصغر"
+            isCompressingLogo = true
+            logoError = null
+            scope.launch {
+                val encoded = MktbaaViewModel.compressLogoToDataUrl(context, uri)
+                if (encoded != null) {
+                    shopLogoUrl = encoded
+                    logoError = null
+                } else {
+                    logoError = "تعذر ضغط الصورة، اختر صورة أصغر"
+                }
+                isCompressingLogo = false
             }
         }
     }
@@ -239,11 +248,14 @@ fun SettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Surface(
                         onClick = {
-                            SoundHapticEngine.triggerClick(view)
-                            logoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
+                            if (!isCompressingLogo) {
+                                SoundHapticEngine.triggerClick(view)
+                                logoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
                         },
+                        enabled = !isCompressingLogo,
                         shape = RoundedCornerShape(14.dp),
                         color = Color(0xFF102438),
                         border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.35f)),
@@ -265,7 +277,7 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "رفع صورة للمكتبة أو الشعار",
+                                text = if (isCompressingLogo) "جاري ضغط الصورة..." else "رفع صورة للمكتبة أو الشعار",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = TextPrimary,
                                 textAlign = TextAlign.Center
@@ -331,9 +343,13 @@ fun SettingsScreen(
             }
             Slider(
                 value = preferences.glassOpacity,
-                onValueChange = {
-                    SoundHapticEngine.triggerClick(view)
-                    onGlassOpacityChange(it)
+                onValueChange = { newValue ->
+                    val pct = (newValue * 100).roundToInt()
+                    if (abs(pct - lastSliderTickPct) >= 5) {
+                        lastSliderTickPct = pct
+                        SoundHapticEngine.triggerClick(view)
+                    }
+                    onGlassOpacityChange(newValue)
                 },
                 valueRange = 0.20f..0.85f,
                 colors = SliderDefaults.colors(
@@ -619,10 +635,18 @@ fun SettingsScreen(
         // Card 8: Bottom Contact Developer Card (EXACT Screenshot 6 + Section 2)
         ContactDeveloperCard(
             onOpenWhatsApp = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000")))
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000")))
+                } catch (_: Exception) {
+                    onShowMessage("تعذر فتح واتساب على هذا الجهاز")
+                }
             },
             onOpenInstagram = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn")))
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn")))
+                } catch (_: Exception) {
+                    onShowMessage("تعذر فتح انستغرام على هذا الجهاز")
+                }
             }
         )
     }
@@ -633,7 +657,10 @@ fun SettingsScreen(
             containerColor = DialogSurfaceDark,
             title = { Text("سياسة الخصوصية — تطبيق مكتبتي", color = TextPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = "• تُخزَّن تفضيلات التطبيق والطابعات محلياً على جهازك أولاً، وتُحفظ بيانات مكتبتك وطلبات الطباعة في حسابك المحمي عبر Firebase.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -676,11 +703,15 @@ fun SettingsScreen(
                     text = "فتح الإعدادات",
                     onClick = {
                         showPermissionGuide = false
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}")
-                        )
-                        context.startActivity(intent)
+                        try {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            onShowMessage("تعذر فتح إعدادات التطبيق، يمكنك التفعيل يدوياً")
+                        }
                     }
                 )
             },

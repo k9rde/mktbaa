@@ -31,7 +31,12 @@ object CrashRecoveryHandler {
     private const val PREF_NAME = "mktbaa_crash_recovery"
     private const val KEY_LAST_CRASH = "last_crash_summary"
 
+    @Volatile
+    private var installed: Boolean = false
+
     fun install(context: Context) {
+        if (installed) return
+        installed = true
         val appContext = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
@@ -57,10 +62,13 @@ object CrashRecoveryHandler {
     }
 
     fun restartApp(context: Context) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        try {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
         }
-        context.startActivity(intent)
     }
 }
 

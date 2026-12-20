@@ -140,7 +140,7 @@ object AppUpdateChecker {
                     .filter { it.isNotBlank() }
                     .take(5)
                 AppUpdateInfo(
-                    versionCode = BuildConfig.VERSION_CODE + 1,
+                    versionCode = BuildConfig.VERSION_CODE,
                     versionName = tag,
                     releaseDate = json.optString("published_at", "").take(10),
                     apkSizeMb = sizeMb,
@@ -177,9 +177,14 @@ object AppUpdateChecker {
                     return@withContext Result.failure(IllegalStateException("الرابط أعاد صفحة HTML بدلاً من ملف APK"))
                 }
                 val body = resp.body ?: return@withContext Result.failure(IllegalStateException("استجابة فارغة من الخادم"))
-                val totalBytes = body.contentLength().coerceAtLeast(1L)
-                val fallbackTotalMb = info.apkSizeMb.toDoubleOrNull() ?: (totalBytes / (1024.0 * 1024.0))
-                val totalMb = if (body.contentLength() > 0) totalBytes / (1024.0 * 1024.0) else fallbackTotalMb
+                val contentLength = body.contentLength()
+                val fallbackTotalMb = info.apkSizeMb.toDoubleOrNull()?.takeIf { it > 0.0 } ?: 0.0
+                val estimatedTotalBytes = if (contentLength > 0L) {
+                    contentLength
+                } else {
+                    (fallbackTotalMb * 1024.0 * 1024.0).toLong().coerceAtLeast(1L)
+                }
+                val totalMb = if (contentLength > 0L) contentLength / (1024.0 * 1024.0) else fallbackTotalMb
 
                 body.byteStream().use { input ->
                     FileOutputStream(targetFile).use { output ->
@@ -193,9 +198,12 @@ object AppUpdateChecker {
                             }
                             output.write(buffer, 0, read)
                             downloaded += read
-                            val fraction = (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                            val fraction = if (contentLength > 0L || fallbackTotalMb > 0.0) {
+                                (downloaded.toFloat() / estimatedTotalBytes.toFloat()).coerceIn(0f, 0.99f)
+                            } else 0f
                             val downloadedMb = downloaded / (1024.0 * 1024.0)
-                            onProgress(fraction, downloadedMb, totalMb)
+                            val displayTotalMb = maxOf(totalMb, downloadedMb)
+                            onProgress(fraction, downloadedMb, displayTotalMb)
                         }
                         output.flush()
                     }
@@ -204,8 +212,8 @@ object AppUpdateChecker {
 
             // Verify PK magic header (APK is a ZIP archive)
             val magic = ByteArray(2)
-            targetFile.inputStream().use { it.read(magic) }
-            if (magic[0] != 0x50.toByte() || magic[1] != 0x4B.toByte()) {
+            val magicRead = targetFile.inputStream().use { it.read(magic) }
+            if (magicRead != 2 || magic[0] != 0x50.toByte() || magic[1] != 0x4B.toByte()) {
                 targetFile.delete()
                 return@withContext Result.failure(IllegalStateException("ملف التحديث تالف أو غير صالح (PK header mismatch)"))
             }
@@ -243,14 +251,20 @@ object AppUpdateChecker {
         } else true
     }
 
-    fun openUnknownSourcesSettings(context: Context) {
+    fun openUnknownSourcesSettings(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
+            return try {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                true
+            } catch (_: Exception) {
+                false
+            }
         }
+        return true
     }
 
     fun launchApkInstaller(context: Context, apkFile: File): Boolean {

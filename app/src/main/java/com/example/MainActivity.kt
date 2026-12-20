@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -237,6 +238,7 @@ private fun ShopkeeperShell(
     val shopSetupError by viewModel.shopSetupError.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val activityContext = LocalContext.current
 
     LaunchedEffect(statusMessage) {
         val msg = statusMessage ?: return@LaunchedEffect
@@ -285,7 +287,7 @@ private fun ShopkeeperShell(
                     isCreating = isCreatingShop,
                     errorMessage = shopSetupError,
                     onBack = {
-                        if (!isGuestMode) {
+                        if (!isGuestMode && hasConfiguredFirebase(activityContext)) {
                             Firebase.auth.signOut()
                         }
                         onSignOut()
@@ -332,7 +334,7 @@ private fun ShopkeeperShell(
                                                     viewModel.advanceOrderStatus(shop, order, next)
                                                 },
                                                 onPrintOrder = { order ->
-                                                    viewModel.printOrder(order, shop.name)
+                                                    viewModel.printOrder(activityContext, order, shop.name, shop.currency)
                                                 },
                                                 onAddWalkInOrder = { name, phone, file, pages, color, duplex, copies, binding, notes ->
                                                     viewModel.createWalkInOrder(
@@ -559,17 +561,19 @@ private fun FloatingGlassBottomBar(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = (-6).dp, y = 6.dp)
-                        .size(18.dp)
+                        .offset(x = (-4).dp, y = 4.dp)
+                        .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
                         .clip(CircleShape)
                         .background(DeepCanvasBottom)
-                        .border(1.dp, SkyAccent, CircleShape),
+                        .border(1.dp, SkyAccent, CircleShape)
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (pendingOrdersCount > 9) "9+" else "$pendingOrdersCount",
                         style = MaterialTheme.typography.labelSmall,
-                        color = SkyAccent
+                        color = SkyAccent,
+                        maxLines = 1
                     )
                 }
             }

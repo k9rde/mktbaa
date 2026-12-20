@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowForward
@@ -698,7 +699,10 @@ private fun AddWalkInOrderDialog(
         containerColor = DialogSurfaceDark,
         title = { Text("إضافة طلب طباعة جديد", color = TextPrimary) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 LabeledGlassInput("اسم الطالب", customerName, { customerName = it }, "أحمد محمد")
                 LabeledGlassInput("رقم الهاتف", customerPhone, { customerPhone = it }, "07701234567", keyboardType = KeyboardType.Phone, ltrText = true)
                 LabeledGlassInput("اسم الملف", fileName, { fileName = it })
